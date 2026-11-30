@@ -12,6 +12,9 @@ Essentials 6.9.3 on Linux ran the unit suite with Qt's offscreen platform,
 including synthetic click and drag events. A Linux PyInstaller 6.22.3 onedir
 probe ran `--help` and kept the bundled preview open for two seconds. These
 observations do not establish Windows packaging or native desktop interaction.
+The first GitHub Actions Windows candidate build on 2026-11-30 succeeded and
+produced an artifact; its offscreen checks do not establish native desktop
+interaction. Check the current workflow run for the latest build.
 
 Qt documents a translucent top-level widget with `FramelessWindowHint` on
 Windows; Qt also documents `WindowDoesNotAcceptFocus` and

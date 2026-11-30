@@ -1,7 +1,7 @@
 """Small conventional asset viewer for pack authors."""
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QComboBox, QLabel, QMainWindow, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QLabel, QMainWindow, QSizePolicy, QVBoxLayout, QWidget
 
 
 class PackPreview(QMainWindow):
@@ -17,6 +17,9 @@ class PackPreview(QMainWindow):
         self.selector.setCurrentText(pack.fallback)
         self.image = QLabel()
         self.image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.image.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
+        self.image.setMinimumSize(1, 1)
+        self.original_pixmap = QPixmap()
         self.image.setStyleSheet("background: #d4d4d4; border: 1px solid #999;")
         self.info = QLabel()
         self.info.setWordWrap(True)
@@ -29,6 +32,16 @@ class PackPreview(QMainWindow):
 
     def show_sprite(self, name):
         sprite = self.pack.sprite(name)
-        pixmap = QPixmap(str(sprite.path))
-        self.image.setPixmap(pixmap)
+        self.original_pixmap = QPixmap(str(sprite.path))
+        self._fit_image()
         self.info.setText(f"{sprite.name}: {sprite.width} × {sprite.height}; origin {sprite.origin}; {sprite.path.name}")
+
+    def _fit_image(self):
+        if not self.original_pixmap.isNull():
+            self.image.setPixmap(self.original_pixmap.scaled(
+                self.image.contentsRect().size(), Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_image()

@@ -28,10 +28,10 @@ until those checks pass.
 
 3. Run `python -m deskbound`. The app needs an available Windows notification
    area / system tray for recovery. Right-click its tray icon to add companions,
-   hide/show, toggle always-on-top or click-through, set size or ambient
-   frequency, reset a position, or quit. Clicking a hidden-icons arrow may be
-   necessary to find the icon. A left click on the tray icon restores hidden
-   companions.
+   hide/show, choose a character pack, toggle always-on-top or click-through,
+   set size or ambient frequency, reset a position, or quit. Clicking a
+   hidden-icons arrow may be necessary to find the icon. A left click on the
+   tray icon restores hidden companions.
 4. Poke Pip, or drag her by an opaque part. A sequence of quick pokes escalates
    the expression. Dragging interrupts and later resumes a running idle.
 
@@ -43,8 +43,8 @@ saved; off-screen positions are brought back to the primary screen at startup.
 For a different **unpacked** local pack, run
 `python -m deskbound --pack C:\path\to\pack`. Preview the default or another
 pack in a normal window with `python -m deskbound --preview` or append
-`--pack C:\path\to\pack`. Pack import from ZIP and an in-app pack chooser are
-not implemented.
+`--pack C:\path\to\pack`. Each companion's tray menu can choose an unpacked pack
+independently. ZIP import is not implemented.
 
 ## Windows build
 

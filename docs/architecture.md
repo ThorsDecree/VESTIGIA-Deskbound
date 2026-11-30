@@ -39,6 +39,7 @@ anchor_y - origin_y * scale)`, rounded to logical pixels. Pose changes may
 alter image bounds without moving the anchor. Qt handles system scale factors;
 mixed-DPI behavior still needs Windows validation. Anchors outside all
 available screen rectangles are restored to the primary available screen.
+Here `scale` is the user's scale divided by the pack's optional `pixel_ratio`.
 
 ## Boundaries and future adapters
 

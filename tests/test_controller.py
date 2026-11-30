@@ -1,4 +1,6 @@
 import os
+import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,6 +13,8 @@ except ImportError:
 
 if QApplication is not None:
     from deskbound.gui.controller import DesktopController
+    from deskbound.packs import PackError
+    from deskbound.resources import example_pack_path
     from deskbound.settings import load_settings
 
 
@@ -45,6 +49,39 @@ class ControllerTests(unittest.TestCase):
             self.assertEqual(load_settings(path)[0].pack, str(missing))
             controller.shutdown()
 
+
+    def test_each_instance_can_choose_and_restore_its_own_pack(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            custom = Path(folder) / "other"
+            shutil.copytree(example_pack_path(), custom)
+            manifest = json.loads((custom / "manifest.json").read_text(encoding="utf-8"))
+            manifest.update(id="example.other", name="Another friend")
+            (custom / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            controller = DesktopController(self.app, path, use_tray=False, show_windows=False)
+            controller.add_instance()
+            original_position = (controller.settings[1].x, controller.settings[1].y)
+            controller.set_pack(1, custom)
+            self.assertEqual(controller.windows[0].pack.id, "org.vestigia.example-pip")
+            self.assertEqual(controller.windows[1].pack.id, "example.other")
+            self.assertEqual((controller.settings[1].x, controller.settings[1].y), original_position)
+            self.assertEqual(load_settings(path)[1].pack, str(custom))
+            controller.shutdown()
+            restored = DesktopController(self.app, path, use_tray=False, show_windows=False)
+            self.assertEqual(restored.windows[1].pack.id, "example.other")
+            restored.shutdown()
+
+    def test_invalid_pack_selection_preserves_existing_window_and_setting(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            controller = DesktopController(self.app, path, use_tray=False, show_windows=False)
+            original = controller.windows[0]
+            with self.assertRaises(PackError):
+                controller.set_pack(0, Path(folder) / "absent")
+            self.assertIs(controller.windows[0], original)
+            self.assertEqual(controller.settings[0].pack, "example")
+            self.assertEqual(load_settings(path)[0].pack, "example")
+            controller.shutdown()
 
 if __name__ == "__main__":
     unittest.main()

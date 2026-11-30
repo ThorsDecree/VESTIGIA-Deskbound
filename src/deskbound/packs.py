@@ -41,6 +41,7 @@ class Pack:
     sprites: dict[str, Sprite]
     behavior: BehaviorSpec
     root: Path
+    pixel_ratio: float
 
     def sprite(self, name):
         return self.sprites.get(name, self.sprites[self.fallback])
@@ -122,6 +123,9 @@ def load_pack(directory):
         rig = _text(data.get("rig"), "rig")
         if rig != "full-sprite/v1":
             raise PackError("unsupported rig")
+        pixel_ratio = _positive(data.get("pixel_ratio", 1), "pixel ratio", 16)
+        if pixel_ratio < 1:
+            raise PackError("pixel ratio must be at least 1")
         raw_sprites = data.get("sprites")
         if not isinstance(raw_sprites, dict) or not 1 <= len(raw_sprites) <= MAX_SPRITES:
             raise PackError("invalid sprite list")
@@ -164,7 +168,7 @@ def load_pack(directory):
                             hover=reference(behavior["hover"]) if behavior.get("hover") is not None else None,
                             idle=tuple(idle_rules), idle_after=_positive(behavior.get("idle_after", 30), "idle interval", 86400),
                             reaction_seconds=_positive(behavior.get("reaction_seconds", 1.2), "reaction duration", 60))
-        return Pack(pack_id, version, name, author, license_id, rig, fallback, sprites, spec, root)
+        return Pack(pack_id, version, name, author, license_id, rig, fallback, sprites, spec, root, pixel_ratio)
     except PackError:
         raise
     except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError) as exc:

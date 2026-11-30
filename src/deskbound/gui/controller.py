@@ -1,9 +1,10 @@
 """Manage companion windows, their settings, and a recoverable tray menu."""
 import sys
+from pathlib import Path
 
 from PySide6.QtCore import QPoint
 from PySide6.QtGui import QAction, QIcon, QPixmap
-from PySide6.QtWidgets import QMenu, QSystemTrayIcon
+from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox, QSystemTrayIcon
 
 from ..packs import PackError, load_pack
 from ..resources import example_pack_path
@@ -17,7 +18,7 @@ class DesktopController:
         self.show_windows = show_windows
         self.settings = load_settings(path)
         if pack_override is not None:
-            self.settings[0].pack = str(pack_override)
+            self.settings[0].pack = str(Path(pack_override).expanduser().resolve())
         self.windows = []
         self.warnings = []
         self.tray = None
@@ -125,6 +126,31 @@ class DesktopController:
         self.windows[index].engine.set_frequency(frequency)
         self.save()
 
+    def set_pack(self, index, directory):
+        """Validate and decode a replacement before touching the current window."""
+        choice = "example" if directory == "example" else str(Path(directory).expanduser().resolve())
+        pack = load_pack(example_pack_path() if choice == "example" else choice)
+        item = self.settings[index]
+        replacement = CompanionWindow(pack, item, self.save)
+        previous = self.windows[index]
+        item.pack = choice
+        self.windows[index] = replacement
+        if item.visible and self.show_windows:
+            replacement.show()
+        previous.timer.stop()
+        previous.hide()
+        previous.deleteLater()
+        self.save()
+
+    def choose_pack(self, index):
+        directory = QFileDialog.getExistingDirectory(None, "Choose an unpacked character pack")
+        if not directory:
+            return
+        try:
+            self.set_pack(index, directory)
+        except PackError as exc:
+            QMessageBox.warning(None, "Cannot load character pack", str(exc))
+
     def toggle_flag(self, index, flag):
         if flag not in ("topmost", "click_through"):
             raise ValueError("unknown window flag")
@@ -166,6 +192,8 @@ class DesktopController:
             self._action(sub, "Always on top", lambda checked=False, n=i: self.toggle_flag(n, "topmost"), checked=item.topmost)
             self._action(sub, "Click through", lambda checked=False, n=i: self.toggle_flag(n, "click_through"), checked=item.click_through)
             self._action(sub, "Reset position", lambda checked=False, n=i: self.reset_position(n))
+            self._action(sub, "Choose character pack…", lambda checked=False, n=i: self.choose_pack(n))
+            self._action(sub, "Use Pip (example)", lambda checked=False, n=i: self.set_pack(n, "example"))
             scales = sub.addMenu("Scale")
             for label, value in (("50%", .5), ("75%", .75), ("100%", 1.0), ("125%", 1.25), ("150%", 1.5), ("200%", 2.0)):
                 self._action(scales, label, lambda checked=False, n=i, v=value: self.set_scale(n, v), checked=item.scale == value)

@@ -22,6 +22,11 @@ character's world, so files may have different dimensions and origins. An
 unknown requested sprite uses `fallback`; the fallback itself must exist. All
 declared sprites and behavior references must be present at load time.
 
+Optional `pixel_ratio` (1 through 16, default 1) specifies source image pixels
+per logical desktop pixel at 100% scale. All sprites share this ratio; origins
+remain in source pixels. A 1250-pixel canvas at ratio 5 displays at about 250
+logical pixels, preserving sharp source art without filling the screen.
+
 `behavior` contains a nonempty ordered `click` list (each rapid click moves to
 the next item, staying on the last), `drag`, `drop`, optional `hover`, and an
 optional `idle` list of `{sprite, weight, duration}`. `idle_after` and

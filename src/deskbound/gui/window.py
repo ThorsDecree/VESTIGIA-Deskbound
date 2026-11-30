@@ -51,7 +51,7 @@ class CompanionWindow(QWidget):
 
     def show_pose(self, name):
         self.current_sprite = self.pack.sprite(name)
-        sprite, scale = self.current_sprite, self.settings.scale
+        sprite, scale = self.current_sprite, self.settings.scale / self.pack.pixel_ratio
         self.setFixedSize(max(1, round(sprite.width * scale)), max(1, round(sprite.height * scale)))
         if self.settings.x is not None and self.settings.y is not None:
             self.move(*top_left_for_anchor((self.settings.x, self.settings.y), sprite.origin, scale))

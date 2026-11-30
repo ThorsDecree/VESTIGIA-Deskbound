@@ -1,5 +1,9 @@
 import os
+import json
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -55,6 +59,21 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(window.engine.pose, "land")
         window.close()
 
+
+    def test_high_resolution_art_uses_declared_display_ratio(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "pack"
+            shutil.copytree(example_pack_path(), root)
+            path = root / "manifest.json"
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            manifest["pixel_ratio"] = 2
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            pack = load_pack(root)
+            instance = InstanceSettings(x=300, y=400)
+            window = CompanionWindow(pack, instance, lambda: None, timer=False)
+            self.assertEqual((window.width(), window.height()), (128, 128))
+            self.assertEqual((window.x(), window.y()), (236, 280))
+            window.close()
 
 if __name__ == "__main__":
     unittest.main()

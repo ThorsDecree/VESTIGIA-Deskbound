@@ -37,6 +37,15 @@ class PackTests(unittest.TestCase):
         self.assertEqual(pack.name, "Friend")
         self.assertEqual(pack.sprite("missing").name, "idle")
 
+    def test_pack_can_declare_high_resolution_pixel_ratio(self):
+        self.manifest["pixel_ratio"] = 5
+        self.assertEqual(self.load().pixel_ratio, 5)
+
+    def test_invalid_pixel_ratio_is_rejected(self):
+        self.manifest["pixel_ratio"] = 0
+        with self.assertRaises(PackError):
+            self.load()
+
     def test_parent_traversal_is_rejected(self):
         self.manifest["sprites"]["idle"]["file"] = "../outside.png"
         with self.assertRaises(PackError):
