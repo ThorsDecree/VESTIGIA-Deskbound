@@ -8,9 +8,9 @@ goals, pet-care duties, or guilt. A character on screen is a creative
 representation, not proof of ongoing resident cognition.
 
 This is an **early prototype**, not a released Windows application. It has an
-implemented Qt desktop candidate and a generic placeholder character, Pip. The
-first artistic target is a future Liora Gutterstar pack; Pip is not Liora and
-uses no canonical resident artwork. Actual Windows desktop interaction, DPI,
+implemented Qt desktop candidate and a generic placeholder character, Pip.
+An experimental [Liora Gutterstar pack](packs/liora-draft/README.md) can be
+selected separately; Pip is not Liora. Actual Windows desktop interaction, DPI,
 multi-monitor and tray recovery still require the hands-on checks in
 [the Windows test matrix](docs/windows-spike.md). PySide6 remains a candidate
 until those checks pass.
@@ -45,6 +45,11 @@ For a different **unpacked** local pack, run
 pack in a normal window with `python -m deskbound --preview` or append
 `--pack C:\path\to\pack`. Each companion's tray menu can choose an unpacked pack
 independently. ZIP import is not implemented.
+
+To try the Liora draft from a source checkout, select `packs/liora-draft` in a
+companion's tray menu or run `python -m deskbound --pack packs/liora-draft`.
+The portable Windows build contains Pip; copy or download the Liora pack
+separately and select its unpacked folder.
 
 ## Windows build
 
