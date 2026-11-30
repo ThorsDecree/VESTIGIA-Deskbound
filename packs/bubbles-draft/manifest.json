@@ -1,0 +1,34 @@
+{
+  "schema": "deskbound.character/v1",
+  "id": "org.vestigia.bubbles-draft",
+  "version": "0.1.0",
+  "name": "Bubbles (art draft)",
+  "author": "VESTIGIA DREAM Committee",
+  "license": "LicenseRef-Undecided",
+  "rig": "full-sprite/v1",
+  "pixel_ratio": 5,
+  "dependencies": [],
+  "compatibility": {
+    "engine": "deskbound.engine/v1",
+    "rig": "full-sprite/v1"
+  },
+  "fallback": "stand",
+  "sprites": {
+    "stand": {"file": "sprites/stand.png", "origin": [627, 1245]},
+    "wink": {"file": "sprites/wink.png", "origin": [627, 1245]},
+    "giggle": {"file": "sprites/giggle.png", "origin": [627, 1245]},
+    "bubble": {"file": "sprites/bubble.png", "origin": [627, 1245]},
+    "pout": {"file": "sprites/pout.png", "origin": [627, 1245]},
+    "dangle": {"file": "sprites/dangle.png", "origin": [627, 1245]},
+    "sleep": {"file": "sprites/sleep.png", "origin": [627, 1245]}
+  },
+  "behavior": {
+    "click": ["wink", "giggle", "bubble", "pout"],
+    "drag": "dangle",
+    "drop": "wink",
+    "hover": "wink",
+    "idle": [{"sprite": "sleep", "weight": 1, "duration": 8}],
+    "idle_after": 35,
+    "reaction_seconds": 1.7
+  }
+}
