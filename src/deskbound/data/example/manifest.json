@@ -1,0 +1,30 @@
+{
+  "schema": "deskbound.character/v1",
+  "id": "org.vestigia.example-pip",
+  "version": "1.0.0",
+  "name": "Pip (placeholder)",
+  "author": "DREAM Committee",
+  "license": "CC0-1.0",
+  "rig": "full-sprite/v1",
+  "dependencies": [],
+  "compatibility": {"engine": "deskbound.engine/v1", "rig": "full-sprite/v1"},
+  "fallback": "stand",
+  "sprites": {
+    "stand": {"file": "sprites/stand.png", "origin": [128, 240]},
+    "wink": {"file": "sprites/wink.png", "origin": [128, 240]},
+    "giggle": {"file": "sprites/giggle.png", "origin": [128, 240]},
+    "sign": {"file": "sprites/sign.png", "origin": [150, 260]},
+    "dangle": {"file": "sprites/dangle.png", "origin": [128, 240]},
+    "land": {"file": "sprites/land.png", "origin": [128, 240]},
+    "sleep": {"file": "sprites/sleep.png", "origin": [128, 240]}
+  },
+  "behavior": {
+    "click": ["wink", "giggle", "sign"],
+    "drag": "dangle",
+    "drop": "land",
+    "hover": "wink",
+    "idle": [{"sprite": "sleep", "weight": 1, "duration": 6}],
+    "idle_after": 30,
+    "reaction_seconds": 1.5
+  }
+}

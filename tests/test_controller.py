@@ -1,0 +1,50 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+try:
+    from PySide6.QtWidgets import QApplication
+except ImportError:
+    QApplication = None
+
+if QApplication is not None:
+    from deskbound.gui.controller import DesktopController
+    from deskbound.settings import load_settings
+
+
+@unittest.skipIf(QApplication is None, "PySide6 is not installed")
+class ControllerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_instances_persist_independently_and_can_be_removed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            controller = DesktopController(self.app, path, use_tray=False, show_windows=False)
+            controller.add_instance()
+            self.assertEqual(len(controller.windows), 2)
+            controller.set_scale(1, 1.5)
+            controller.set_frequency(1, 0)
+            saved = load_settings(path)
+            self.assertEqual(saved[0].scale, 1)
+            self.assertEqual(saved[1].scale, 1.5)
+            self.assertEqual(saved[1].frequency, 0)
+            controller.remove_instance(1)
+            self.assertEqual(len(load_settings(path)), 1)
+            controller.shutdown()
+
+    def test_temporarily_missing_pack_does_not_erase_saved_preference(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            missing = Path(folder) / "missing-pack"
+            controller = DesktopController(self.app, path, pack_override=missing, use_tray=False, show_windows=False)
+            self.assertEqual(controller.windows[0].pack.id, "org.vestigia.example-pip")
+            self.assertEqual(load_settings(path)[0].pack, str(missing))
+            controller.shutdown()
+
+
+if __name__ == "__main__":
+    unittest.main()

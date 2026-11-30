@@ -1,0 +1,50 @@
+# Architecture
+
+The project is a standalone, local-first desktop toy. No component asks the
+VESTIGIA Runtime, MCP server, Daemon-Bridge, an Archive, a model, or a network
+service for permission to exist. It performs no screen surveillance or
+desktop-activity monitoring.
+
+## Candidate implementation
+
+- `packs.py` loads bounded declarative character data and validates references.
+- `behavior.py` resolves a persistent default pose, optional ambient activity,
+  and a higher-priority temporary reaction using an injectable monotonic clock
+  and random generator. A reaction pauses the activity's remaining duration;
+  release returns through a landing reaction before the activity resumes.
+- `geometry.py` maps an invariant registration anchor to the top left of any
+  pose, accounting for the asset's origin and instance scale.
+- `settings.py` stores individual companion state via an atomic local JSON
+  replacement. Corrupt settings fall back to a single default instance.
+- `gui/window.py` is the candidate PySide6 renderer and pointer/window adapter.
+  It uses translucent frameless windows and Qt's no-focus, topmost, and
+  full-input-transparent flags. Alpha hit-testing on actual Windows remains a
+  question for the spike, not an established result.
+- `gui/controller.py` manages instances, persistence and tray recovery;
+  `gui/preview.py` is a normal-window sprite preview.
+
+The current fixed priority is drag > reaction > activity > default; the
+click/hover/release reactions each replace the current reaction. Hover has a
+10-second cooldown. Click bursts reset after three seconds. Ambient frequency
+controls the idle interval, and zero disables new idle activities. General
+declarative priorities, conditions, schedules, event buses and wardrobe state
+are future design work, not implied features of this prototype.
+
+## Coordinates
+
+Each sprite defines an integer `(origin_x, origin_y)` in its own source pixel
+coordinates. Each instance saves a desktop `(anchor_x, anchor_y)` in Qt logical
+pixels. The window top-left is `(anchor_x - origin_x * scale,
+anchor_y - origin_y * scale)`, rounded to logical pixels. Pose changes may
+alter image bounds without moving the anchor. Qt handles system scale factors;
+mixed-DPI behavior still needs Windows validation. Anchors outside all
+available screen rectangles are restored to the primary available screen.
+
+## Boundaries and future adapters
+
+The behavioral engine has no Qt imports. Later named slots, pose-dependent
+attachment points and rig profiles can be added as pack contracts without
+assuming shared anatomy. A narrowly scoped Windows adapter may be introduced
+if observed hit testing or focus behavior demands it. Pack imports, wardrobe,
+external events, weather and furniture are deliberately absent. The single
+companion remains useful without future modules.

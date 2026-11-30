@@ -1,0 +1,53 @@
+# Phase 0: Windows desktop validation
+
+## Evidence so far — 2026-11-30
+
+PySide6 is a **candidate**, not a final framework decision. On Linux, the Qt
+offscreen plugin can render and receive synthetic click/drag events; that is
+not a Windows desktop test. No Windows GUI session or Windows build was
+available during the initial implementation. Every row below remains pending.
+
+Local evidence from the initial implementation: Python 3.12 and PySide6
+Essentials 6.9.3 on Linux ran the unit suite with Qt's offscreen platform,
+including synthetic click and drag events. A Linux PyInstaller 6.22.3 onedir
+probe ran `--help` and kept the bundled preview open for two seconds. These
+observations do not establish Windows packaging or native desktop interaction.
+
+Qt documents a translucent top-level widget with `FramelessWindowHint` on
+Windows; Qt also documents `WindowDoesNotAcceptFocus` and
+`WindowTransparentForInput`. Microsoft documents per-pixel alpha hit testing
+for layered windows. These establish plausibility, not that this Qt window on a
+particular machine uses those mechanics correctly:
+
+- [Qt translucent widgets](https://doc.qt.io/qt-6/qwidget.html#creating-translucent-windows)
+- [Qt window flags](https://doc.qt.io/qtforpython-6/PySide6/QtCore/Qt.html)
+- [Microsoft layered-window hit testing](https://learn.microsoft.com/en-us/windows/win32/winmsg/window-features#layered-windows)
+- [Qt high-DPI behavior](https://doc.qt.io/qtforpython-6/overviews/qtdoc-highdpi.html)
+
+## Hands-on matrix
+
+Record OS build, Qt/Python version, display layouts/scales, result, and a short
+observation. A failure blocks a claim that Phase 0 is complete; investigate a
+small Win32 adapter only after capturing the failure.
+
+For a repeatable underlying window, run `python tools/windows_spike_target.py`
+in a second terminal after installing the project. It has a focusable text field
+and a button with a visible click counter. Use it alongside the companion; it
+does not automatically assess or record the result.
+
+| Check | Procedure | Result |
+| --- | --- | --- |
+| Transparency | Place the doll over another visible window. Look for a clean silhouette and transparent edges. | **Not run** |
+| Alpha hit testing | Click an opaque part, then click a transparent corner over a button in the underlying app. The former reacts; the latter activates the underlying button. | **Not run** |
+| Drag/focus | Type in another app, drag the companion, then type again without clicking the app. It should retain keyboard focus. | **Not run** |
+| Topmost | Toggle the tray option and compare stacking with a normal window. | **Not run** |
+| Full click-through and recovery | Enable click-through; click opaque and transparent areas; use the tray to disable it again. | **Not run** |
+| Hide/show and quit | Hide a companion, restore it with the tray, then quit; ensure no process remains. | **Not run** |
+| Multiple instances | Add two, change one size/ambient setting, restart; confirm independent settings. | **Not run** |
+| DPI | Repeat at 100%, 125%, 150%, 200% where available; check edges, pointer alignment and position after restart. | **Not run** |
+| Multiple displays | Drag between different-scale monitors, restart, disconnect the saved monitor, and confirm recovery/reset. | **Not run** |
+| Tray failure | Launch while no tray is available. App must not create an unrecoverable click-through window. | **Not run** |
+
+The defining acceptance test: leave a little character on the desktop, poke it,
+see a ridiculous expression, drag it elsewhere, and comfortably continue
+working. A genuine Liora acceptance also requires her own supplied artwork.

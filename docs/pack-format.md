@@ -1,0 +1,42 @@
+# Character pack v1
+
+A pack is an **unpacked local directory** containing `manifest.json` and PNG
+assets. Packs are declarative data, never Python, scripts, plugins or arbitrary
+code. See the complete working example at
+`src/deskbound/data/example/manifest.json`. Unknown schema or rig versions are
+rejected. V1 understands only `deskbound.character/v1`,
+`deskbound.engine/v1`, and `full-sprite/v1`. Dependencies may be declared as
+an empty array; a non-empty list is rejected until a dependency resolver is
+implemented. A nonempty unknown compatibility requirement is rejected.
+
+Required metadata: `schema`, reverse-domain-style lowercase `id`, `version`
+(three numeric components), `name`, `author`, `license`, `rig`, `fallback`,
+`sprites`, and `behavior`. `license` describes the pack, not the engine. Give
+art and content authorship and license terms explicitly. Optional
+`compatibility` currently accepts only the engine and rig identifiers above.
+`dependencies` defaults to `[]`.
+
+Each entry under `sprites` has a contained relative `.png` `file` and an
+`origin: [x, y]`. Origins locate one shared registration point inside the
+character's world, so files may have different dimensions and origins. An
+unknown requested sprite uses `fallback`; the fallback itself must exist. All
+declared sprites and behavior references must be present at load time.
+
+`behavior` contains a nonempty ordered `click` list (each rapid click moves to
+the next item, staying on the last), `drag`, `drop`, optional `hover`, and an
+optional `idle` list of `{sprite, weight, duration}`. `idle_after` and
+`reaction_seconds` are seconds. The current engine supports this narrow
+vocabulary and fixed priorities; packs cannot specify executable conditions.
+
+The loader caps JSON at 128 KB, individual encoded PNGs at 8 MiB and 2048 ×
+2048 pixels, the pack at 64 sprites, 32 MiB encoded and 16 million declared
+pixels. It checks signatures and dimensions before Qt decodes images, verifies
+that files resolve within the pack, rejects symlinked assets, duplicate JSON
+keys and invalid references, and limits the image decoder's allocation. This
+does not make arbitrary third-party content risk-free; v1 has no archive
+extraction or downloader. A future importer must also protect against ZIP
+traversal, symlinks, duplicate names, bombs and partial installation.
+
+Future distinct wardrobe, behavior and environment pack schemas need their own
+versioning, dependency resolution, compatibility rules, author/license fields,
+and non-anatomy-specific named slots. None is implemented by v1.

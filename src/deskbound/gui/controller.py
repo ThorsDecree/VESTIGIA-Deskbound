@@ -1,0 +1,186 @@
+"""Manage companion windows, their settings, and a recoverable tray menu."""
+import sys
+
+from PySide6.QtCore import QPoint
+from PySide6.QtGui import QAction, QIcon, QPixmap
+from PySide6.QtWidgets import QMenu, QSystemTrayIcon
+
+from ..packs import PackError, load_pack
+from ..resources import example_pack_path
+from ..settings import InstanceSettings, load_settings, save_settings
+from .window import CompanionWindow
+
+
+class DesktopController:
+    def __init__(self, app, path, *, pack_override=None, use_tray=True, show_windows=True):
+        self.app, self.path = app, path
+        self.show_windows = show_windows
+        self.settings = load_settings(path)
+        if pack_override is not None:
+            self.settings[0].pack = str(pack_override)
+        self.windows = []
+        self.warnings = []
+        self.tray = None
+        self.menu = None
+        for item in self.settings:
+            self._create_window(item)
+        if use_tray:
+            icon_path = self.windows[0].pack.sprite(self.windows[0].pack.fallback).path
+            self.tray = QSystemTrayIcon(QIcon(QPixmap(str(icon_path))), self.app)
+            self.menu = QMenu()
+            self.menu.aboutToShow.connect(self._rebuild_menu)
+            self.tray.setContextMenu(self.menu)
+            self.tray.setToolTip("VESTIGIA: Deskbound")
+            self.tray.activated.connect(self._tray_activated)
+            self.tray.show()
+            if self.warnings:
+                self.tray.showMessage("Deskbound pack unavailable", self.warnings[-1])
+        self.save()
+
+    def _default_anchor(self, offset=0):
+        screen = self.app.primaryScreen()
+        if screen is None:
+            return (300 + offset, 300)
+        bounds = screen.availableGeometry()
+        return (bounds.right() - 100 - offset, bounds.bottom() - 40)
+
+    def _recover_if_offscreen(self, item):
+        if item.x is None or item.y is None or not any(
+            screen.availableGeometry().contains(QPoint(item.x, item.y)) for screen in self.app.screens()
+        ):
+            item.x, item.y = self._default_anchor()
+
+    def _create_window(self, item):
+        self._recover_if_offscreen(item)
+        try:
+            pack = load_pack(example_pack_path() if item.pack == "example" else item.pack)
+            window = CompanionWindow(pack, item, self.save)
+        except PackError as exc:
+            if item.pack == "example":
+                raise
+            warning = f"Cannot load {item.pack}: {exc}; showing the example pack for now."
+            print(warning, file=sys.stderr)
+            self.warnings.append(warning)
+            if self.tray is not None:
+                self.tray.showMessage("Deskbound pack unavailable", warning)
+            pack = load_pack(example_pack_path())
+            window = CompanionWindow(pack, item, self.save)
+        self.windows.append(window)
+        if item.visible and self.show_windows:
+            window.show()
+
+    def save(self):
+        try:
+            save_settings(self.path, self.settings)
+        except OSError as exc:
+            print(f"Deskbound could not save settings: {exc}", file=sys.stderr)
+            if self.tray is not None:
+                self.tray.showMessage("Deskbound", "Could not save settings; check your settings folder.")
+
+    def add_instance(self):
+        if len(self.settings) >= 20:
+            return
+        x, y = self._default_anchor(offset=35 * (len(self.settings) % 6))
+        item = InstanceSettings(x=x, y=y, pack=self.settings[0].pack)
+        self.settings.append(item)
+        try:
+            self._create_window(item)
+        except Exception:
+            self.settings.pop()
+            raise
+        self.save()
+
+    def remove_instance(self, index):
+        if len(self.windows) <= 1:
+            return
+        window = self.windows.pop(index)
+        self.settings.pop(index)
+        window.timer.stop()
+        window.hide()
+        window.deleteLater()
+        self.save()
+
+    def toggle_visibility(self, index):
+        window, item = self.windows[index], self.settings[index]
+        item.visible = not item.visible
+        if item.visible and self.show_windows:
+            self._recover_if_offscreen(item)
+            window.show_pose(window.engine.pose)
+            window.show()
+        else:
+            window.hide()
+        self.save()
+
+    def set_scale(self, index, scale):
+        if not .25 <= scale <= 3:
+            return
+        self.settings[index].scale = scale
+        self.windows[index].show_pose(self.windows[index].engine.pose)
+        self.save()
+
+    def set_frequency(self, index, frequency):
+        if not 0 <= frequency <= 4:
+            return
+        self.settings[index].frequency = frequency
+        self.windows[index].engine.set_frequency(frequency)
+        self.save()
+
+    def toggle_flag(self, index, flag):
+        if flag not in ("topmost", "click_through"):
+            raise ValueError("unknown window flag")
+        if flag == "click_through" and self.tray is None:
+            return
+        item = self.settings[index]
+        setattr(item, flag, not getattr(item, flag))
+        self.windows[index].apply_flags()
+        self.save()
+
+    def reset_position(self, index):
+        item = self.settings[index]
+        item.x, item.y = self._default_anchor()
+        self.windows[index].show_pose(self.windows[index].engine.pose)
+        self.save()
+
+    def _tray_activated(self, reason):
+        if reason == QSystemTrayIcon.ActivationReason.Trigger:
+            for index, item in enumerate(self.settings):
+                if not item.visible:
+                    self.toggle_visibility(index)
+
+    @staticmethod
+    def _action(menu, label, callback, *, checked=None):
+        action = QAction(label, menu)
+        if checked is not None:
+            action.setCheckable(True)
+            action.setChecked(checked)
+        action.triggered.connect(callback)
+        menu.addAction(action)
+        return action
+
+    def _rebuild_menu(self):
+        self.menu.clear()
+        self._action(self.menu, "Add companion", lambda: self.add_instance()).setEnabled(len(self.windows) < 20)
+        for i, (window, item) in enumerate(zip(self.windows, self.settings)):
+            sub = self.menu.addMenu(f"{window.pack.name} #{i + 1}")
+            self._action(sub, "Hide" if item.visible else "Show", lambda checked=False, n=i: self.toggle_visibility(n))
+            self._action(sub, "Always on top", lambda checked=False, n=i: self.toggle_flag(n, "topmost"), checked=item.topmost)
+            self._action(sub, "Click through", lambda checked=False, n=i: self.toggle_flag(n, "click_through"), checked=item.click_through)
+            self._action(sub, "Reset position", lambda checked=False, n=i: self.reset_position(n))
+            scales = sub.addMenu("Scale")
+            for label, value in (("50%", .5), ("75%", .75), ("100%", 1.0), ("125%", 1.25), ("150%", 1.5), ("200%", 2.0)):
+                self._action(scales, label, lambda checked=False, n=i, v=value: self.set_scale(n, v), checked=item.scale == value)
+            frequency = sub.addMenu("Ambient activity")
+            for label, value in (("Off", 0), ("Relaxed", .5), ("Normal", 1), ("Lively", 2)):
+                self._action(frequency, label, lambda checked=False, n=i, v=value: self.set_frequency(n, v), checked=item.frequency == value)
+            self._action(sub, "Remove companion", lambda checked=False, n=i: self.remove_instance(n)).setEnabled(len(self.windows) > 1)
+        self.menu.addSeparator()
+        self._action(self.menu, "Quit Deskbound", self.shutdown)
+
+    def shutdown(self):
+        self.save()
+        for window in self.windows:
+            window.timer.stop()
+            window.hide()
+        if self.tray is not None:
+            self.tray.hide()
+        self.app.quit()

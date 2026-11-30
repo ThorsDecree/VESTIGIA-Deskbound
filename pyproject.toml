@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vestigia-deskbound"
+version = "0.1.0.dev0"
+description = "Little desktop companions. Big personalities. No work requirements."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = ["PySide6-Essentials>=6.8,<7"]
+
+[project.scripts]
+deskbound = "deskbound.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+deskbound = ["data/example/*.json", "data/example/*.md", "data/example/sprites/*.png"]
