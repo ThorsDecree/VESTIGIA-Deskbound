@@ -46,7 +46,7 @@ class ControllerTests(unittest.TestCase):
             missing = Path(folder) / "missing-pack"
             controller = DesktopController(self.app, path, pack_override=missing, use_tray=False, show_windows=False)
             self.assertEqual(controller.windows[0].pack.id, "org.vestigia.example-pip")
-            self.assertEqual(load_settings(path)[0].pack, str(missing))
+            self.assertEqual(load_settings(path)[0].pack, str(missing.resolve()))
             controller.shutdown()
 
 
@@ -65,7 +65,7 @@ class ControllerTests(unittest.TestCase):
             self.assertEqual(controller.windows[0].pack.id, "org.vestigia.example-pip")
             self.assertEqual(controller.windows[1].pack.id, "example.other")
             self.assertEqual((controller.settings[1].x, controller.settings[1].y), original_position)
-            self.assertEqual(load_settings(path)[1].pack, str(custom))
+            self.assertEqual(load_settings(path)[1].pack, str(custom.resolve()))
             controller.shutdown()
             restored = DesktopController(self.app, path, use_tray=False, show_windows=False)
             self.assertEqual(restored.windows[1].pack.id, "example.other")
