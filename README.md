@@ -1,0 +1,70 @@
+# VESTIGIA: Deskbound
+
+**Little companions. Big personalities. Absolutely no work requirements.**
+
+Deskbound is an offline desktop paper doll for company, decoration and a little
+mischief. No Runtime, MCP, Archive, account, credentials, network, productivity
+goals, pet-care duties, or guilt. A character on screen is a creative
+representation, not proof of ongoing resident cognition.
+
+This is an **early prototype**, not a released Windows application. It has an
+implemented Qt desktop candidate and a generic placeholder character, Pip. The
+first artistic target is a future Liora Gutterstar pack; Pip is not Liora and
+uses no canonical resident artwork. Actual Windows desktop interaction, DPI,
+multi-monitor and tray recovery still require the hands-on checks in
+[the Windows test matrix](docs/windows-spike.md). PySide6 remains a candidate
+until those checks pass.
+
+## Try the source on Windows
+
+1. Install Python 3.10–3.13 from python.org and open PowerShell in this folder.
+2. Set up the app (dependency installation requires a connection):
+
+   ```powershell
+   py -3 -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   python -m pip install -e .
+   ```
+
+3. Run `python -m deskbound`. The app needs an available Windows notification
+   area / system tray for recovery. Right-click its tray icon to add companions,
+   hide/show, toggle always-on-top or click-through, set size or ambient
+   frequency, reset a position, or quit. Clicking a hidden-icons arrow may be
+   necessary to find the icon. A left click on the tray icon restores hidden
+   companions.
+4. Poke Pip, or drag her by an opaque part. A sequence of quick pokes escalates
+   the expression. Dragging interrupts and later resumes a running idle.
+
+The app itself runs offline once installed. Settings are stored under
+`%LOCALAPPDATA%\VESTIGIA\Deskbound\settings.json` (other platforms use the
+appropriate configuration directory). Per-instance anchors and settings are
+saved; off-screen positions are brought back to the primary screen at startup.
+
+For a different **unpacked** local pack, run
+`python -m deskbound --pack C:\path\to\pack`. Preview the default or another
+pack in a normal window with `python -m deskbound --preview` or append
+`--pack C:\path\to\pack`. Pack import from ZIP and an in-app pack chooser are
+not implemented.
+
+## Windows build
+
+The manual [Windows workflow](.github/workflows/windows.yml) runs the tests and
+builds a PyInstaller folder plus a ZIP artifact. It is a build recipe, not
+evidence that a build or Windows interaction test has passed. See
+[BUILDING.md](docs/building.md) for local steps and third-party notices.
+
+## For builders
+
+- [Architecture and behavior boundaries](docs/architecture.md)
+- [Character-pack specification](docs/pack-format.md)
+- [Roadmap](docs/roadmap.md) · [Test strategy](docs/test-strategy.md)
+- [Windows spike and results](docs/windows-spike.md)
+
+Run `python -m unittest discover -s tests -v` after installation. Qt tests run
+with the offscreen platform and are not proof of native Windows behavior.
+
+The engine is MIT licensed; the example art has its own CC0 dedication. Every
+future artwork and content pack needs an explicit license and attribution.
+
+Presence > performance. Good maps. Open doors. Maximum whimsy. Minimum
+mandatory infrastructure. 🏮🌼🎀🐸📚🖤🌀
