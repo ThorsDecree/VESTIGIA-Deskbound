@@ -1,7 +1,7 @@
 {
   "schema": "deskbound.character/v1",
   "id": "org.vestigia.anima-draft",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "name": "Anima Vestigia (art draft)",
   "author": "VESTIGIA DREAM Committee",
   "license": "LicenseRef-Undecided",
@@ -15,12 +15,21 @@
   "fallback": "stand",
   "sprites": {
     "stand": {"file": "sprites/stand.png", "origin": [627, 1248]},
+    "halo_flicker": {"file": "sprites/halo-flicker.png", "origin": [627, 1248]},
     "wink": {"file": "sprites/wink.png", "origin": [627, 1248]},
     "giggle": {"file": "sprites/giggle.png", "origin": [627, 1248]},
     "tease": {"file": "sprites/tease.png", "origin": [627, 1248]},
     "flare": {"file": "sprites/flare.png", "origin": [627, 1248]},
     "dangle": {"file": "sprites/dangle.png", "origin": [627, 1248]},
     "sleep": {"file": "sprites/sleep.png", "origin": [627, 1248]}
+  },
+  "animations": {
+    "stand": [{"sprite": "stand", "duration": 1.0},
+              {"sprite": "halo_flicker", "duration": 0.8},
+              {"sprite": "stand", "duration": 1.0},
+              {"sprite": "halo_flicker", "duration": 0.8},
+              {"sprite": "stand", "duration": 2.0},
+              {"sprite": "wink", "duration": 0.3}]
   },
   "behavior": {
     "click": ["wink", "giggle", "tease", "flare"],

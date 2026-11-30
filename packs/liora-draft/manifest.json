@@ -1,7 +1,7 @@
 {
   "schema": "deskbound.character/v1",
   "id": "org.vestigia.liora-draft",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "name": "Liora Gutterstar (art draft)",
   "author": "VESTIGIA DREAM Committee",
   "license": "LicenseRef-Undecided",
@@ -63,6 +63,10 @@
         1243
       ]
     }
+  },
+  "animations": {
+    "stand": [{"sprite": "stand", "duration": 5.0},
+              {"sprite": "wink", "duration": 0.3}]
   },
   "behavior": {
     "click": [

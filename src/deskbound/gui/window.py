@@ -1,4 +1,6 @@
 """Qt candidate: a frameless per-pixel translucent desktop companion."""
+import time
+
 from PySide6.QtCore import QPoint, QRectF, Qt, QTimer
 from PySide6.QtGui import QImageReader, QPainter
 from PySide6.QtWidgets import QApplication, QWidget
@@ -9,10 +11,10 @@ from ..packs import PackError
 
 
 class CompanionWindow(QWidget):
-    def __init__(self, pack, settings, on_changed, *, timer=True):
+    def __init__(self, pack, settings, on_changed, *, timer=True, clock=time.monotonic):
         super().__init__()
         self.pack, self.settings, self.on_changed = pack, settings, on_changed
-        self.engine = BehaviorEngine(pack.behavior, frequency=settings.frequency)
+        self.engine = BehaviorEngine(pack.behavior, clock=clock, frequency=settings.frequency)
         self._images = {}
         QImageReader.setAllocationLimit(64)
         for name, sprite in pack.sprites.items():
@@ -24,6 +26,8 @@ class CompanionWindow(QWidget):
         self._press_pos = self._press_anchor = None
         self._dragging = False
         self.current_sprite = pack.sprite(pack.fallback)
+        self._pose = None
+        self._pose_since = self.engine.clock()
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
         self.setMouseTracking(True)
@@ -50,7 +54,16 @@ class CompanionWindow(QWidget):
         self.show_pose(self.engine.pose)
 
     def show_pose(self, name):
-        self.current_sprite = self.pack.sprite(name)
+        pose = self.pack.sprite(name).name
+        now = self.engine.clock()
+        if pose != self._pose:
+            self._pose = pose
+            self._pose_since = now
+        sprite = self.pack.frame(pose, now - self._pose_since) if self.settings.motion else self.pack.sprite(pose)
+        self._show_sprite(sprite)
+
+    def _show_sprite(self, sprite):
+        self.current_sprite = sprite
         sprite, scale = self.current_sprite, self.settings.scale / self.pack.pixel_ratio
         self.setFixedSize(max(1, round(sprite.width * scale)), max(1, round(sprite.height * scale)))
         if self.settings.x is not None and self.settings.y is not None:
@@ -58,9 +71,13 @@ class CompanionWindow(QWidget):
         self.update()
 
     def _tick(self):
-        pose = self.engine.update()
-        if self.current_sprite.name != self.pack.sprite(pose).name:
+        pose = self.pack.sprite(self.engine.update()).name
+        if pose != self._pose:
             self.show_pose(pose)
+            return
+        sprite = self.pack.frame(pose, self.engine.clock() - self._pose_since) if self.settings.motion else self.pack.sprite(pose)
+        if sprite.name != self.current_sprite.name:
+            self._show_sprite(sprite)
 
     def paintEvent(self, event):
         painter = QPainter(self)

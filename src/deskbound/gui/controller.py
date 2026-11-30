@@ -126,6 +126,13 @@ class DesktopController:
         self.windows[index].engine.set_frequency(frequency)
         self.save()
 
+    def set_motion(self, index, enabled):
+        if type(enabled) is not bool:
+            raise ValueError("motion must be a boolean")
+        self.settings[index].motion = enabled
+        self.windows[index].show_pose(self.windows[index].engine.pose)
+        self.save()
+
     def set_pack(self, index, directory):
         """Validate and decode a replacement before touching the current window."""
         choice = "example" if directory == "example" else str(Path(directory).expanduser().resolve())
@@ -191,6 +198,7 @@ class DesktopController:
             self._action(sub, "Hide" if item.visible else "Show", lambda checked=False, n=i: self.toggle_visibility(n))
             self._action(sub, "Always on top", lambda checked=False, n=i: self.toggle_flag(n, "topmost"), checked=item.topmost)
             self._action(sub, "Click through", lambda checked=False, n=i: self.toggle_flag(n, "click_through"), checked=item.click_through)
+            self._action(sub, "Animate frames", lambda checked=False, n=i: self.set_motion(n, checked), checked=item.motion)
             self._action(sub, "Reset position", lambda checked=False, n=i: self.reset_position(n))
             self._action(sub, "Choose character pack…", lambda checked=False, n=i: self.choose_pack(n))
             self._action(sub, "Use Pip (example)", lambda checked=False, n=i: self.set_pack(n, "example"))

@@ -30,6 +30,19 @@ controls the idle interval, and zero disables new idle activities. General
 declarative priorities, conditions, schedules, event buses and wardrobe state
 are future design work, not implied features of this prototype.
 
+An optional pack animation maps a semantic pose to a bounded loop of existing
+still sprites. The window keeps the semantic pose separate from the displayed
+frame and resolves it using monotonic time on the existing timer. A pose change
+starts that pose's sequence at its first frame; a repeated layout refresh of
+the same pose does not restart it. Frames use their own origins, keeping the
+world anchor fixed. Each companion can turn frame playback off in the tray
+without disabling pointer reactions or separately configured idle activities.
+
+Motion choices are stored as an optional root-level list in the v1 settings
+file, so older readers can still parse the existing per-instance records. An
+older app that later saves the file will discard that newer preference; other
+saved instance settings remain readable.
+
 ## Coordinates
 
 Each sprite defines an integer `(origin_x, origin_y)` in its own source pixel

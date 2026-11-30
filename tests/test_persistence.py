@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -24,6 +25,40 @@ class PersistenceTests(unittest.TestCase):
             path = Path(folder) / "settings.json"
             path.write_text("not json", encoding="utf-8")
             self.assertEqual(load_settings(path), [InstanceSettings()])
+
+    def test_legacy_settings_keep_position_and_default_motion_on(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            path.write_text(json.dumps({"schema": 1, "instances": [{"x": 12, "y": 34, "scale": 0.75}]}), encoding="utf-8")
+            item = load_settings(path)[0]
+            self.assertEqual((item.x, item.y, item.scale), (12, 34, 0.75))
+            self.assertIs(getattr(item, "motion", None), True)
+
+    def test_invalid_motion_data_preserves_companions_and_disables_motion(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            path.write_text(json.dumps({"schema": 1, "instances": [{"x": 12, "y": 34}], "motion": None}), encoding="utf-8")
+            item = load_settings(path)[0]
+            self.assertEqual((item.x, item.y), (12, 34))
+            self.assertIs(item.motion, False)
+
+    def test_saved_instance_rows_remain_readable_by_legacy_v1_settings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            save_settings(path, [InstanceSettings(x=12, y=34, motion=False)])
+            row = json.loads(path.read_text(encoding="utf-8"))["instances"][0]
+            legacy_fields = {"x", "y", "scale", "visible", "topmost", "click_through", "frequency", "pack"}
+            self.assertTrue(set(row) <= legacy_fields)
+            self.assertEqual((row["x"], row["y"]), (12, 34))
+
+    def test_saving_a_one_shot_iterator_preserves_each_motion_choice(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            values = (item for item in [InstanceSettings(x=12, motion=True),
+                                        InstanceSettings(x=34, motion=False)])
+            save_settings(path, values)
+            saved = load_settings(path)
+            self.assertEqual([(item.x, item.motion) for item in saved], [(12, True), (34, False)])
 
 
 if __name__ == "__main__":
