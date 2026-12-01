@@ -4,8 +4,11 @@
 
 PySide6 is a **candidate**, not a final framework decision. On Linux, the Qt
 offscreen plugin can render and receive synthetic click/drag events; that is
-not a Windows desktop test. No Windows GUI session or Windows build was
-available during the initial implementation. Every row below remains pending.
+not a Windows desktop test. During subsequent testing, a user reported the
+app working cleanly and shared a desktop screenshot showing the Liora and
+Anima packs visible together. The precise build, OS details, display setup,
+and individual interaction checks were not recorded. That is a useful first
+desktop observation, not completion of the matrix below.
 
 Local evidence from the initial implementation: Python 3.12 and PySide6
 Essentials 6.9.3 on Linux ran the unit suite with Qt's offscreen platform,
@@ -46,7 +49,7 @@ does not automatically assess or record the result.
 | Topmost | Toggle the tray option and compare stacking with a normal window. | **Not run** |
 | Full click-through and recovery | Enable click-through; click opaque and transparent areas; use the tray to disable it again. | **Not run** |
 | Hide/show and quit | Hide a companion, restore it with the tray, then quit; ensure no process remains. | **Not run** |
-| Multiple instances | Add two, change one size/ambient setting, restart; confirm independent settings. | **Not run** |
+| Multiple instances | Add two, change one size/ambient setting, restart; confirm independent settings. | **Partial:** two companions visible together in a user-shared desktop screenshot; independent settings and restart not recorded. |
 | DPI | Repeat at 100%, 125%, 150%, 200% where available; check edges, pointer alignment and position after restart. | **Not run** |
 | Multiple displays | Drag between different-scale monitors, restart, disconnect the saved monitor, and confirm recovery/reset. | **Not run** |
 | Tray failure | Launch while no tray is available. App must not create an unrecoverable click-through window. | **Not run** |
