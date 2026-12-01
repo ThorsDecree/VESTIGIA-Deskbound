@@ -18,7 +18,10 @@ promises or prerequisites for enjoying one companion.
 
 1. **Listen to desktop testing.** Reproduce any reported issue and finish the
    remaining Windows checks, especially transparent-area clicks, focus, tray
-   recovery, DPI and monitors. Make the first-run and pack selection experience
+   recovery, DPI and monitors. Character right-click menus and an absolute
+   Scale all tray selector are implemented; try them on Windows, along with
+   larger scenes. The 64-companion ceiling does not guarantee that 50 distinct
+   high-resolution packs will fit comfortably in memory. Make the first-run and pack selection experience
    easier; a safe ZIP importer is a candidate, not an implemented feature.
 2. **Try the first wardrobe slice.** Pip can wear a sweater and hold a wand;
    creators can add registered, pose-specific layers to existing character

@@ -143,9 +143,10 @@ pack, the wardrobe menu is hidden to protect the saved choices; explicitly
 select Pip to use Pip's wardrobe. Older clients ignore the optional declaration and
 display the base art, but may reject a pack that exceeds their older pixel
 limit. An older client that saves settings also drops the newer wardrobe choices.
-Older clients also have a smaller settings-file limit (128,000 bytes); a very
-large scene with wardrobe data can exceed it, causing the older app to fall
-back to defaults. Back up settings before opening such a scene in an older app.
+Older clients have smaller settings-file limits (128,000 or 400,000 bytes); a
+very large scene with wardrobe data can exceed them and cause a fallback to
+defaults. Larger scenes also exceed their 20-companion limit. See the README's
+recovery instructions before opening a larger scene in an older app.
 
 The loader caps JSON at 128 KB, individual encoded PNGs at 8 MiB and 2048 ×
 2048 pixels, the pack at 64 sprites, 32 MiB encoded and 20 million declared

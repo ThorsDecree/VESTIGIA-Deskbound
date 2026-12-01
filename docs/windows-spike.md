@@ -50,6 +50,9 @@ does not automatically assess or record the result.
 | Full click-through and recovery | Enable click-through; click opaque and transparent areas; use the tray to disable it again. | **Not run** |
 | Hide/show and quit | Hide a companion, restore it with the tray, then quit; ensure no process remains. | **Not run** |
 | Multiple instances | Add two, change one size/ambient setting, restart; confirm independent settings. | **Partial:** two companions visible together in a user-shared desktop screenshot; independent settings and restart not recorded. |
+| Character menu | Right-click each of two companions and change a setting; confirm it affects only the selected one. Enable click-through and recover it from the tray. | **Not run** |
+| Scale all | Hide one companion, use the tray's Scale all selector, and restore it; confirm all selected sizes persist through restart and anchors stay put. | **Not run** |
+| Larger scene | Back up settings, add more than 20 companions, restart and verify all return. Measure memory and responsiveness with the intended mix of packs. | **Not run** |
 | DPI | Repeat at 100%, 125%, 150%, 200% where available; check edges, pointer alignment and position after restart. | **Not run** |
 | Multiple displays | Drag between different-scale monitors, restart, disconnect the saved monitor, and confirm recovery/reset. | **Not run** |
 | Tray failure | Launch while no tray is available. App must not create an unrecoverable click-through window. | **Not run** |
