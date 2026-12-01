@@ -11,11 +11,13 @@ MAX_MANIFEST = 128_000
 MAX_ASSET = 8 * 1024 * 1024
 MAX_DIMENSION = 2048
 MAX_SPRITES = 64
-MAX_TOTAL_PIXELS = 16_000_000
+MAX_TOTAL_PIXELS = 20_000_000
 MAX_TOTAL_BYTES = 32 * 1024 * 1024
 MAX_ANIMATIONS = 32
 MAX_ANIMATION_FRAMES = 32
 MAX_ACTIVITIES = 32
+MAX_WARDROBE_SLOTS = 16
+MAX_WARDROBE_OPTIONS = 16
 
 
 class PackError(ValueError):
@@ -32,6 +34,19 @@ class Sprite:
 
 
 @dataclass(frozen=True)
+class WardrobeOption:
+    label: str
+    frames: dict[str, str]
+
+
+@dataclass(frozen=True)
+class WardrobeSlot:
+    label: str
+    layer: str
+    options: dict[str, WardrobeOption]
+
+
+@dataclass(frozen=True)
 class Pack:
     id: str
     version: str
@@ -45,6 +60,7 @@ class Pack:
     root: Path
     pixel_ratio: float
     animations: dict[str, tuple[tuple[str, float], ...]]
+    wardrobe: dict[str, WardrobeSlot]
 
     def sprite(self, name):
         return self.sprites.get(name, self.sprites[self.fallback])
@@ -220,7 +236,42 @@ def load_pack(directory):
                     raise PackError("frame duration is too short")
                 sequence.append((frame, duration))
             animations[pose] = tuple(sequence)
-        return Pack(pack_id, version, name, author, license_id, rig, fallback, sprites, spec, root, pixel_ratio, animations)
+        raw_wardrobe = data.get("wardrobe", {})
+        if not isinstance(raw_wardrobe, dict) or len(raw_wardrobe) > MAX_WARDROBE_SLOTS:
+            raise PackError("invalid wardrobe")
+        wardrobe = {}
+        for slot_id, slot in raw_wardrobe.items():
+            if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", slot_id):
+                raise PackError("invalid wardrobe slot id")
+            if not isinstance(slot, dict) or set(slot) != {"label", "layer", "options"}:
+                raise PackError("invalid wardrobe slot")
+            label = _text(slot["label"], "wardrobe label", 64)
+            if not label.isprintable() or slot["layer"] not in ("behind", "front"):
+                raise PackError("invalid wardrobe label or layer")
+            raw_options = slot["options"]
+            if not isinstance(raw_options, dict) or not 1 <= len(raw_options) <= MAX_WARDROBE_OPTIONS:
+                raise PackError("invalid wardrobe options")
+            options = {}
+            for option_id, option in raw_options.items():
+                if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", option_id):
+                    raise PackError("invalid wardrobe option id")
+                if not isinstance(option, dict) or set(option) != {"label", "frames"}:
+                    raise PackError("invalid wardrobe option")
+                option_label = _text(option["label"], "wardrobe option label", 64)
+                frames = option["frames"]
+                if not option_label.isprintable() or not isinstance(frames, dict) or not 1 <= len(frames) <= MAX_SPRITES:
+                    raise PackError("invalid wardrobe option label or frames")
+                for frame, layer_name in frames.items():
+                    if frame not in sprites or not isinstance(layer_name, str) or layer_name not in sprites:
+                        raise PackError("wardrobe refers to a missing sprite")
+                    base, overlay = sprites[frame], sprites[layer_name]
+                    x = base.origin[0] - overlay.origin[0]
+                    y = base.origin[1] - overlay.origin[1]
+                    if x < 0 or y < 0 or x + overlay.width > base.width or y + overlay.height > base.height:
+                        raise PackError("wardrobe frame must fit within its base canvas")
+                options[option_id] = WardrobeOption(option_label, dict(frames))
+            wardrobe[slot_id] = WardrobeSlot(label, slot["layer"], options)
+        return Pack(pack_id, version, name, author, license_id, rig, fallback, sprites, spec, root, pixel_ratio, animations, wardrobe)
     except PackError:
         raise
     except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError) as exc:

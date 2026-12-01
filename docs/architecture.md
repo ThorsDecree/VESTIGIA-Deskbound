@@ -46,6 +46,23 @@ file, so older readers can still parse the existing per-instance records. An
 older app that later saves the file will discard that newer preference; other
 saved instance settings remain readable.
 
+Optional wardrobe declarations provide independent named slots with mutually
+exclusive choices, such as an outfit and a prop. Each selected option maps
+displayed frames to registered transparent PNG layers. Layers may sit behind
+or in front of the base image and must fit within that frame's canvas. Multiple
+slots can be selected together; declaration order determines the stacking order
+within each layer group. No art is invented for an unmapped frame: its layer
+is hidden until a mapped frame returns. Animation and activity priorities are
+unchanged.
+
+Choices live in a root-level settings extension for each companion and its
+character-pack ID; a different selected pack clears the previous choices.
+When a pack is temporarily unavailable the original preference remains saved.
+Older app versions ignore the extension but discard it if they save settings.
+They also have a 128,000-byte settings limit, so a very large new scene can
+exceed that limit and trigger their default-settings fallback. This reader is
+bounded at 400,000 bytes to accommodate the supported scene and wardrobe sizes.
+
 ## Coordinates
 
 Each sprite defines an integer `(origin_x, origin_y)` in its own source pixel
@@ -62,6 +79,6 @@ Here `scale` is the user's scale divided by the pack's optional `pixel_ratio`.
 The behavioral engine has no Qt imports. Later named slots, pose-dependent
 attachment points and rig profiles can be added as pack contracts without
 assuming shared anatomy. A narrowly scoped Windows adapter may be introduced
-if observed hit testing or focus behavior demands it. Pack imports, wardrobe,
-external events, weather and furniture are deliberately absent. The single
+if observed hit testing or focus behavior demands it. ZIP pack imports,
+reusable wardrobe packs, external events, weather and furniture are absent. The single
 companion remains useful without future modules.

@@ -33,6 +33,8 @@ until those checks pass.
    hide/show, choose a character pack, toggle always-on-top or click-through,
    set size or ambient frequency, reset a position, or quit. Packs with named
    activities offer an **Activities** submenu for starting or stopping them.
+   Packs with wardrobe options offer a **Wardrobe** submenu per companion. Pip
+   can try a sweater and a star wand; each slot also has a **None** choice.
    Clicking a
    hidden-icons arrow may be necessary to find the icon. A left click on the
    tray icon restores hidden companions.
@@ -43,6 +45,8 @@ The app itself runs offline once installed. Settings are stored under
 `%LOCALAPPDATA%\VESTIGIA\Deskbound\settings.json` (other platforms use the
 appropriate configuration directory). Per-instance anchors and settings are
 saved; off-screen positions are brought back to the primary screen at startup.
+Wardrobe selections are saved per companion for its current character pack.
+Layers appear only on poses for which the pack includes matching artwork.
 
 For a different **unpacked** local pack, run
 `python -m deskbound --pack C:\path\to\pack`. Preview the default or another

@@ -60,6 +60,16 @@ class PersistenceTests(unittest.TestCase):
             saved = load_settings(path)
             self.assertEqual([(item.x, item.motion) for item in saved], [(12, True), (34, False)])
 
+    def test_maximum_supported_scene_with_wardrobes_round_trips(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            choices = {f"slot_{i:02d}" + "a" * 57: "b" * 64 for i in range(16)}
+            values = [InstanceSettings(x=i, y=34, pack="🌼" * 1024,
+                                       wardrobe_pack="example.friend", wardrobe=choices.copy())
+                      for i in range(20)]
+            save_settings(path, values)
+            self.assertEqual(load_settings(path), values)
+
 
 if __name__ == "__main__":
     unittest.main()

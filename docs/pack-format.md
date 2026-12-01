@@ -80,8 +80,66 @@ The activity is temporary and is not restored on restart. Ambient frequency off
 does not disable an explicitly chosen activity. Older clients ignore this
 optional field; packs without it work unchanged.
 
+## Optional wardrobe slots
+
+A character pack may declare up to 16 independent wardrobe slots, each with up
+to 16 choices. A slot can describe an outfit, prop, or anything else; there are
+no required body parts. The person at the desktop chooses at most one option
+per slot or **None**. The choice belongs to that companion and its current pack.
+
+Declare each transparent layer as a normal entry in `sprites`, using the same
+`pixel_ratio` as the rest of the pack. Map displayed frame names to those layer
+sprite names in `wardrobe`:
+
+```json
+"wardrobe": {
+  "outfit": {
+    "label": "Outfit", "layer": "front",
+    "options": {
+      "cardigan": {"label": "Cardigan", "frames": {
+        "stand": "cardigan_stand", "wink": "cardigan_wink"
+      }}
+    }
+  },
+  "prop": {
+    "label": "Prop", "layer": "behind",
+    "options": {
+      "lantern": {"label": "Lantern", "frames": {"stand": "lantern_stand"}}
+    }
+  }
+}
+```
+
+Every slot has `label`, `layer` (`front` or `behind`), and `options`. Every
+option has `label` and a nonempty `frames` map. Slot and option IDs use lowercase
+ASCII letters, digits, `_`, or `-` (up to 64 characters); labels are printable
+and at most 64 characters. Each frame key and layer value must name an existing
+sprite. These are *displayed image* names, including animation frames, so a
+blink needs its own map entry even if it can reuse the same layer image.
+
+The layer and its base share a registration point. Cropped PNG layers are
+encouraged: if a base's origin is `[128, 240]` and a crop's top-left should be
+at `[110, 180]` on that base, give the crop origin `[18, 60]`. Its entire
+rectangle must fit inside that base canvas; use a padded base if art needs to
+extend farther. The same layer may be reused for frames where it fits. Slots
+are painted in declaration order within the behind or front group. When there
+is no entry for the current frame, that layer is hidden; the selection remains
+and reappears on a mapped frame. Nothing moves independently of its authored
+frames. See Pip's bundled manifest for an outfit and prop together.
+
+Wardrobe selections are saved per companion and pack ID. Selecting a different
+character pack clears that companion's earlier wardrobe choice; a temporarily
+unavailable pack does not. While the app shows fallback Pip for an unavailable
+pack, the wardrobe menu is hidden to protect the saved choices; explicitly
+select Pip to use Pip's wardrobe. Older clients ignore the optional declaration and
+display the base art, but may reject a pack that exceeds their older pixel
+limit. An older client that saves settings also drops the newer wardrobe choices.
+Older clients also have a smaller settings-file limit (128,000 bytes); a very
+large scene with wardrobe data can exceed it, causing the older app to fall
+back to defaults. Back up settings before opening such a scene in an older app.
+
 The loader caps JSON at 128 KB, individual encoded PNGs at 8 MiB and 2048 ×
-2048 pixels, the pack at 64 sprites, 32 MiB encoded and 16 million declared
+2048 pixels, the pack at 64 sprites, 32 MiB encoded and 20 million declared
 pixels. It checks signatures and dimensions before Qt decodes images, verifies
 that files resolve within the pack, rejects symlinked assets, duplicate JSON
 keys and invalid references, and limits the image decoder's allocation. This
@@ -89,6 +147,7 @@ does not make arbitrary third-party content risk-free; v1 has no archive
 extraction or downloader. A future importer must also protect against ZIP
 traversal, symlinks, duplicate names, bombs and partial installation.
 
-Future distinct wardrobe, behavior and environment pack schemas need their own
+Future separate wardrobe, behavior and environment pack schemas need their own
 versioning, dependency resolution, compatibility rules, author/license fields,
-and non-anatomy-specific named slots. None is implemented by v1.
+and non-anatomy-specific named slots. Those separate pack types are not
+implemented by v1; the wardrobe described above is part of a character pack.
