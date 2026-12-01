@@ -2,13 +2,14 @@
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QAction, QIcon, QPixmap
 from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox, QSystemTrayIcon
 
 from ..packs import PackError, load_pack
 from ..resources import example_pack_path
 from ..settings import InstanceSettings, load_settings, save_settings
+from .preview import PackPreview
 from .window import CompanionWindow
 
 
@@ -20,6 +21,7 @@ class DesktopController:
         if pack_override is not None:
             self.settings[0].pack = str(Path(pack_override).expanduser().resolve())
         self.windows = []
+        self.previews = set()
         self.warnings = []
         self.tray = None
         self.menu = None
@@ -191,6 +193,32 @@ class DesktopController:
         except PackError as exc:
             QMessageBox.warning(None, "Cannot load character pack", str(exc))
 
+    def _show_preview(self, pack, *, choices=None, images=None):
+        preview = PackPreview(pack, initial_choices=choices, images=images)
+        preview.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
+        self.previews.add(preview)
+        preview.destroyed.connect(lambda *args, item=preview: self.previews.discard(item))
+        preview.show()
+        return preview
+
+    def preview_instance(self, index):
+        window, item = self.windows[index], self.settings[index]
+        choices = (item.wardrobe.copy() if not window.temporary_fallback and
+                   item.wardrobe_pack == window.pack.id else {})
+        return self._show_preview(window.pack, choices=choices, images=window._images)
+
+    def preview_pack(self, directory):
+        return self._show_preview(load_pack(directory))
+
+    def choose_preview_pack(self):
+        directory = QFileDialog.getExistingDirectory(None, "Choose an unpacked character pack to preview")
+        if not directory:
+            return
+        try:
+            self.preview_pack(directory)
+        except PackError as exc:
+            QMessageBox.warning(None, "Cannot preview character pack", str(exc))
+
     def toggle_flag(self, index, flag):
         if flag not in ("topmost", "click_through"):
             raise ValueError("unknown window flag")
@@ -226,6 +254,7 @@ class DesktopController:
     def _rebuild_menu(self):
         self.menu.clear()
         self._action(self.menu, "Add companion", lambda: self.add_instance()).setEnabled(len(self.windows) < 20)
+        self._action(self.menu, "Open pack in mirror…", lambda: self.choose_preview_pack())
         for i, (window, item) in enumerate(zip(self.windows, self.settings)):
             sub = self.menu.addMenu(f"{window.pack.name} #{i + 1}")
             self._action(sub, "Hide" if item.visible else "Show", lambda checked=False, n=i: self.toggle_visibility(n))
@@ -235,6 +264,7 @@ class DesktopController:
             self._action(sub, "Reset position", lambda checked=False, n=i: self.reset_position(n))
             self._action(sub, "Choose character pack…", lambda checked=False, n=i: self.choose_pack(n))
             self._action(sub, "Use Pip (example)", lambda checked=False, n=i: self.set_pack(n, "example"))
+            self._action(sub, "Preview this pack…", lambda checked=False, n=i: self.preview_instance(n))
             if window.pack.wardrobe and not window.temporary_fallback:
                 wardrobe = sub.addMenu("Wardrobe")
                 selected = item.wardrobe if item.wardrobe_pack == window.pack.id else {}
@@ -266,6 +296,9 @@ class DesktopController:
 
     def shutdown(self):
         self.save()
+        for preview in tuple(self.previews):
+            preview.close()
+        self.previews.clear()
         for window in self.windows:
             window.timer.stop()
             window.hide()

@@ -51,8 +51,13 @@ Layers appear only on poses for which the pack includes matching artwork.
 For a different **unpacked** local pack, run
 `python -m deskbound --pack C:\path\to\pack`. Preview the default or another
 pack in a normal window with `python -m deskbound --preview` or append
-`--pack C:\path\to\pack`. Each companion's tray menu can choose an unpacked pack
-independently. ZIP import is not implemented.
+`--pack C:\path\to\pack`. You can also open **Open pack in mirror…** from the
+tray to choose an unpacked folder, or **Preview this pack…** from a companion's
+submenu. The mirror combines wardrobe choices with individual pose and
+animation frames and lists missing mappings; its choices do not alter the
+companion or the pack. Reopen a pack after editing its files to reload them.
+Each companion's tray menu can choose an unpacked pack independently. ZIP
+import is not implemented.
 
 To try a draft pack from a source checkout, select its folder under `packs/`
 in a companion's tray menu, or run, for example,

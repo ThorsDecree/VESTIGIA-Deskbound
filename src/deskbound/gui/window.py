@@ -2,12 +2,12 @@
 import time
 
 from PySide6.QtCore import QPoint, QRectF, Qt, QTimer
-from PySide6.QtGui import QImageReader, QPainter
+from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QApplication, QWidget
 
 from ..behavior import BehaviorEngine
 from ..geometry import top_left_for_anchor
-from ..packs import PackError
+from .composition import draw_composition, load_images
 
 
 class CompanionWindow(QWidget):
@@ -16,14 +16,7 @@ class CompanionWindow(QWidget):
         self.pack, self.settings, self.on_changed = pack, settings, on_changed
         self.temporary_fallback = False
         self.engine = BehaviorEngine(pack.behavior, clock=clock, frequency=settings.frequency)
-        self._images = {}
-        QImageReader.setAllocationLimit(64)
-        for name, sprite in pack.sprites.items():
-            reader = QImageReader(str(sprite.path), b"png")
-            image = reader.read()
-            if image.isNull() or image.width() != sprite.width or image.height() != sprite.height:
-                raise PackError(f"cannot decode PNG: {sprite.name}")
-            self._images[name] = image
+        self._images = load_images(pack)
         self._press_pos = self._press_anchor = None
         self._dragging = False
         self.current_sprite = pack.sprite(pack.fallback)
@@ -83,27 +76,9 @@ class CompanionWindow(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-        layers = {"behind": [], "front": []}
-        if not self.temporary_fallback and self.settings.wardrobe_pack == self.pack.id:
-            for slot_id, slot in self.pack.wardrobe.items():
-                option = slot.options.get(self.settings.wardrobe.get(slot_id))
-                if option is not None:
-                    frame = option.frames.get(self.current_sprite.name)
-                    if frame is not None:
-                        layers[slot.layer].append(frame)
-        for name in layers["behind"]:
-            self._draw_layer(painter, name)
-        painter.drawImage(QRectF(self.rect()), self._images[self.current_sprite.name])
-        for name in layers["front"]:
-            self._draw_layer(painter, name)
-
-    def _draw_layer(self, painter, name):
-        base, layer = self.current_sprite, self.pack.sprites[name]
-        sx, sy = self.width() / base.width, self.height() / base.height
-        bounds = QRectF((base.origin[0] - layer.origin[0]) * sx,
-                        (base.origin[1] - layer.origin[1]) * sy,
-                        layer.width * sx, layer.height * sy)
-        painter.drawImage(bounds, self._images[name])
+        choices = (self.settings.wardrobe if not self.temporary_fallback and
+                   self.settings.wardrobe_pack == self.pack.id else {})
+        draw_composition(painter, self.pack, self._images, self.current_sprite, choices, QRectF(self.rect()))
 
     def enterEvent(self, event):
         self.engine.handle("hover")

@@ -127,6 +127,15 @@ is no entry for the current frame, that layer is hidden; the selection remains
 and reappears on a mapped frame. Nothing moves independently of its authored
 frames. See Pip's bundled manifest for an outfit and prop together.
 
+Use the tray's **Open pack in mirror…** to preview an unpacked pack without
+adding a companion, or choose **Preview this pack…** in an existing companion's
+submenu. The mirror lets you select each displayed sprite and combine options;
+it reports behavior poses and their animation frames not mapped by the selected options.
+Missing mappings are allowed and the layer is hidden for those frames. Preview
+choices are temporary and do not edit the pack or the desktop companion. A
+running companion's mirror uses its loaded images; reopen an unpacked pack in
+the mirror after changing files on disk.
+
 Wardrobe selections are saved per companion and pack ID. Selecting a different
 character pack clears that companion's earlier wardrobe choice; a temporarily
 unavailable pack does not. While the app shows fallback Pip for an unavailable

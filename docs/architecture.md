@@ -21,7 +21,8 @@ desktop-activity monitoring.
   full-input-transparent flags. Alpha hit-testing on actual Windows remains a
   question for the spike, not an established result.
 - `gui/controller.py` manages instances, persistence and tray recovery;
-  `gui/preview.py` is a normal-window sprite preview.
+  `gui/preview.py` is a normal-window pose and wardrobe preview. Both the
+  desktop window and preview use `gui/composition.py` for registered layers.
 
 The current fixed priority is drag > reaction > activity > default; the
 click/hover/release reactions each replace the current reaction. Hover has a
@@ -30,7 +31,7 @@ controls the idle interval, and zero disables new idle activities.
 Manually selected activities remain available when ambient activity is off;
 selecting one during a reaction queues it, and stopping one leaves the current
 reaction in place. Activity state is intentionally not persisted. General
-declarative priorities, conditions, schedules, event buses and wardrobe state
+declarative priorities, conditions, schedules, event buses and automatic outfit changes
 are future design work, not implied features of this prototype.
 
 An optional pack animation maps a semantic pose to a bounded loop of existing
@@ -54,6 +55,13 @@ slots can be selected together; declaration order determines the stacking order
 within each layer group. No art is invented for an unmapped frame: its layer
 is hidden until a mapped frame returns. Animation and activity priorities are
 unchanged.
+
+The pack mirror lets creators choose individual displayed images and combine
+wardrobe options without changing a pack or saved companion. Its coverage report
+checks selected options against behavior poses and their animation frames;
+an unmapped frame is reported as missing, not treated as a pack error. A tray
+preview of an existing companion starts with a copy of its choices and uses its
+already loaded images. Opening an unpacked pack in the mirror reloads its files.
 
 Choices live in a root-level settings extension for each companion and its
 character-pack ID; a different selected pack clears the previous choices.
