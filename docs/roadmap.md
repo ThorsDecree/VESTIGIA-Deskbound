@@ -8,11 +8,11 @@ promises or prerequisites for enjoying one companion.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 0 · Desktop mechanics | Transparent frameless window, alpha hit tests, pass-through, dragging, focus, tray recovery, topmost, DPI, multi-monitor and clean shutdown on Windows. | Qt candidate implemented. A tester reports the app working cleanly and shared a screenshot with Liora and Anima together; the detailed [Windows matrix](windows-spike.md) remains open. |
-| 1 · Download a brat | Local versioned character packs, PNG poses, click escalation, drag/release, idle, independent instances, persistence, tray, frequency control, preview, tests, portable Windows build. | Prototype and Windows candidate build exist. Pip ships with the app; Liora, Anima, and Bubbles have separate draft packs. Select unpacked folders manually; ZIP import is not implemented. |
+| 1 · Download a brat | Local versioned character packs, PNG poses, click escalation, drag/release, idle, independent instances, persistence, tray, frequency control, preview, tests, portable Windows build. | Prototype and Windows candidate build exist. Pip ships with the app; Liora, Anima, and Bubbles have separate draft packs. Choose an unpacked folder or import a single character ZIP. |
 | 2 · The wardrobe | Layered sprites, independent rig/attachment profiles, variants, slots, saved outfits and rotation. Manual choices win. | First slice: per-companion manual outfit and prop slots with saved choices and pose-matched layers. Independent rigs, separate wardrobe packs, and rotation remain planned. |
 | 3 · Little ambient lives | Reusable behavior packs, resumable sequences, schedules, optional weather and animation. | Planned. |
 | 4 · Desktop habitats | Environment packs, furniture slots, scenes, proximity and coordinated gestures. | Planned. |
-| 5 · Creator ecosystem | Visual authoring, validation/import/export, public collections, opt-in event adapters, resident homepage links. | First slice: preview registered wardrobe combinations and coverage in a read-only pack mirror. Authoring, importing and public collections remain planned. |
+| 5 · Creator ecosystem | Visual authoring, validation/import/export, public collections, opt-in event adapters, resident homepage links. | First slices: a read-only pack mirror and bounded character ZIP import. Authoring, export and public collections remain planned. |
 
 ## A practical next sequence
 
@@ -22,7 +22,8 @@ promises or prerequisites for enjoying one companion.
    Scale all tray selector are implemented; try them on Windows, along with
    larger scenes. The 64-companion ceiling does not guarantee that 50 distinct
    high-resolution packs will fit comfortably in memory. Make the first-run and pack selection experience
-   easier; a safe ZIP importer is a candidate, not an implemented feature.
+   easier; try the new ZIP importer on Windows and improve the pack selection
+   experience as people use it.
 2. **Try the first wardrobe slice.** Pip can wear a sweater and hold a wand;
    creators can add registered, pose-specific layers to existing character
    packs. Check the tray, animation, transparency and pack switching on Windows.

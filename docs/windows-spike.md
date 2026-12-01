@@ -51,6 +51,7 @@ does not automatically assess or record the result.
 | Hide/show and quit | Hide a companion, restore it with the tray, then quit; ensure no process remains. | **Not run** |
 | Multiple instances | Add two, change one size/ambient setting, restart; confirm independent settings. | **Partial:** two companions visible together in a user-shared desktop screenshot; independent settings and restart not recorded. |
 | Character menu | Right-click each of two companions and change a setting; confirm it affects only the selected one. Enable click-through and recover it from the tray. | **Not run** |
+| ZIP import | Add a companion from a ZIP in the tray, then import a different ZIP for one existing companion. Check restart, rejection of an invalid ZIP, and that existing packs remain unchanged. | **Not run** |
 | Scale all | Hide one companion, use the tray's Scale all selector, and restore it; confirm all selected sizes persist through restart and anchors stay put. | **Not run** |
 | Larger scene | Back up settings, add more than 20 companions, restart and verify all return. Measure memory and responsiveness with the intended mix of packs. | **Not run** |
 | DPI | Repeat at 100%, 125%, 150%, 200% where available; check edges, pointer alignment and position after restart. | **Not run** |

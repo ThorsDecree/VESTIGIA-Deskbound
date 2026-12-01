@@ -15,5 +15,7 @@ the companion, record real results, and repeat on the supported Windows builds
 before calling Phase 0 complete. Test multiple monitor configurations if
 available. A build workflow passing alone is not a desktop-interaction pass.
 
-Before distributing a downloadable pack, add hostile ZIP extraction and
-dependency-resolution tests alongside the implementation; neither exists yet.
+ZIP import tests cover root and wrapped packs, traversal and Windows path
+hazards, duplicate paths, links, multiple manifests, bounded extraction,
+malformed images, failure cleanup and scene persistence. Pack dependency
+resolution is not implemented; test it independently if introduced later.

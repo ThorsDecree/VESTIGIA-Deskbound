@@ -6,8 +6,7 @@ character pack for the Deskbound prototype, not a finished release.
 From a source checkout, run `python -m deskbound --pack packs/liora-draft` or
 choose this unpacked folder from a companion's tray menu. Preview it with
 `python -m deskbound --preview --pack packs/liora-draft`. For a portable build,
-obtain this folder separately and select its unpacked copy; ZIP import is not
-implemented.
+obtain the pack separately and import its ZIP, or select an unpacked copy.
 
 Quick clicks cycle through wink, giggle, pout, and the STOP POKING sign.
 Dragging prompts a brief “HEY!” before her surprised pose; during a long drag,
