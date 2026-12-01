@@ -23,11 +23,11 @@ def main(argv=None):
         from .gui.preview import PackPreview
         try:
             pack = load_pack(args.pack or example_pack_path())
+            preview = PackPreview(pack)
         except PackError as exc:
             print(f"Cannot load pack: {exc}", file=sys.stderr)
             return 1
         app.setQuitOnLastWindowClosed(True)
-        preview = PackPreview(pack)
         preview.show()
         return app.exec()
     if not QSystemTrayIcon.isSystemTrayAvailable():

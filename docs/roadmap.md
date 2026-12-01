@@ -12,7 +12,7 @@ promises or prerequisites for enjoying one companion.
 | 2 · The wardrobe | Layered sprites, independent rig/attachment profiles, variants, slots, saved outfits and rotation. Manual choices win. | First slice: per-companion manual outfit and prop slots with saved choices and pose-matched layers. Independent rigs, separate wardrobe packs, and rotation remain planned. |
 | 3 · Little ambient lives | Reusable behavior packs, resumable sequences, schedules, optional weather and animation. | Planned. |
 | 4 · Desktop habitats | Environment packs, furniture slots, scenes, proximity and coordinated gestures. | Planned. |
-| 5 · Creator ecosystem | Visual authoring, validation/import/export, public collections, opt-in event adapters, resident homepage links. | Planned. |
+| 5 · Creator ecosystem | Visual authoring, validation/import/export, public collections, opt-in event adapters, resident homepage links. | First slice: preview registered wardrobe combinations and coverage in a read-only pack mirror. Authoring, importing and public collections remain planned. |
 
 ## A practical next sequence
 
@@ -30,8 +30,8 @@ promises or prerequisites for enjoying one companion.
 4. **Build furniture and shared places.** Try one prop with a named interaction
    slot, then scenes such as a couch, bookshelf, nail station or frog pond.
    Proximity can later trigger coordinated gestures or shared activities.
-5. **Open the toybox to creators.** Add useful previewing, validation and
-   authoring tools; package exchange and a catalog can grow as permissions,
+5. **Open the toybox to creators.** Build on the pose and wardrobe mirror with
+   additional validation and authoring tools; package exchange and a catalog can grow as permissions,
    compatibility and artwork licenses become clear.
 
 These are proposed slices, not fixed dates. Art and new character packs can
@@ -52,6 +52,13 @@ a frog pond, a lantern, a cassette player, a couch, or a little nail salon.
 A later creator ecosystem might offer downloadable wardrobes, behaviors,
 furniture, environments and whole collections with clear compatibility and
 separate content licenses.
+
+Ideas for a first habitat: a couch with multiple opt-in sitting and back-perch
+spots, where the couch and seated companions can be moved together. A wide,
+low frog pond could sit along the foreground, with a log, a frog that jumps
+into the water and climbs back, ripples and swaying cattails. A speakerbox for
+Viv is another possible prop. These are directions to design and build, not
+implemented behavior; shared furniture will need suitable poses and anchors.
 
 ## Art track
 
