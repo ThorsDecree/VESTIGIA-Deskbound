@@ -72,6 +72,53 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(window.engine.pose, "land")
         window.close()
 
+    def test_drag_reaction_can_animate_without_blocking_relocation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            pack = make_animated_pack(folder)
+            pack.animations["dangle"] = (("sign", 1.0), ("dangle", 3.0))
+            instance = InstanceSettings(x=300, y=400)
+            window = CompanionWindow(pack, instance, lambda: None, timer=False)
+            window.show()
+            QTest.mousePress(window, Qt.MouseButton.LeftButton, pos=QPoint(128, 120))
+            QTest.mouseMove(window, QPoint(158, 140), delay=1)
+            self.assertEqual(window.engine.pose, "dangle")
+            self.assertEqual(window.current_sprite.name, "sign")
+            self.assertEqual((instance.x, instance.y), (330, 420))
+            QTest.mouseRelease(window, Qt.MouseButton.LeftButton, pos=QPoint(158, 140))
+            self.assertEqual(window.engine.pose, "land")
+            window.close()
+
+    def test_liora_nails_and_protest_use_the_actual_pack(self):
+        pack = load_pack(Path(__file__).resolve().parents[1] / "packs" / "liora-draft")
+        now = [0.0]
+        instance = InstanceSettings(x=300, y=400, frequency=0)
+        window = CompanionWindow(pack, instance, lambda: None, timer=False, clock=lambda: now[0])
+        window.show()
+        window.engine.start_activity("paint_nails")
+        window.show_pose(window.engine.pose)
+        self.assertEqual(window.current_sprite.name, "nails")
+        now[0] = 1.1
+        window._tick()
+        self.assertEqual(window.current_sprite.name, "nails_detail")
+        QTest.mousePress(window, Qt.MouseButton.LeftButton, pos=QPoint(120, 120))
+        QTest.mouseMove(window, QPoint(150, 140), delay=1)
+        self.assertEqual(window.current_sprite.name, "dangle_protest")
+        self.assertEqual((instance.x, instance.y), (330, 420))
+        now[0] = 2.4
+        window._tick()
+        self.assertEqual(window.current_sprite.name, "dangle")
+        now[0] = 6.4
+        window._tick()
+        self.assertEqual(window.current_sprite.name, "dangle_protest")
+        instance.motion = False
+        window.show_pose(window.engine.pose)
+        self.assertEqual(window.current_sprite.name, "dangle")
+        QTest.mouseRelease(window, Qt.MouseButton.LeftButton, pos=QPoint(150, 140))
+        now[0] += 1.8
+        window._tick()
+        self.assertEqual(window.current_sprite.name, "nails")
+        window.close()
+
 
     def test_high_resolution_art_uses_declared_display_ratio(self):
         with tempfile.TemporaryDirectory() as directory:

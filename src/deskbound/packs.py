@@ -5,7 +5,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import struct
 
-from .behavior import BehaviorSpec
+from .behavior import ActivitySpec, BehaviorSpec
 
 MAX_MANIFEST = 128_000
 MAX_ASSET = 8 * 1024 * 1024
@@ -15,6 +15,7 @@ MAX_TOTAL_PIXELS = 16_000_000
 MAX_TOTAL_BYTES = 32 * 1024 * 1024
 MAX_ANIMATIONS = 32
 MAX_ANIMATION_FRAMES = 32
+MAX_ACTIVITIES = 32
 
 
 class PackError(ValueError):
@@ -180,11 +181,26 @@ def load_pack(directory):
             if not isinstance(item, dict):
                 raise PackError("invalid idle rule")
             idle_rules.append((reference(item.get("sprite")), _positive(item.get("weight"), "weight", 1000), _positive(item.get("duration"), "duration", 3600)))
+        raw_activities = behavior.get("activities", {})
+        if not isinstance(raw_activities, dict) or len(raw_activities) > MAX_ACTIVITIES:
+            raise PackError("invalid activities")
+        activities = {}
+        for activity_id, item in raw_activities.items():
+            if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", activity_id):
+                raise PackError("invalid activity id")
+            if not isinstance(item, dict) or set(item) != {"label", "sprite", "duration"}:
+                raise PackError("invalid activity")
+            label = _text(item["label"], "activity label", 64)
+            if not label.isprintable():
+                raise PackError("invalid activity label")
+            activities[activity_id] = ActivitySpec(label, reference(item["sprite"]),
+                                                   _positive(item["duration"], "activity duration", 3600))
         spec = BehaviorSpec(default=fallback, click=tuple(reference(x) for x in click),
                             drag=reference(behavior.get("drag")), drop=reference(behavior.get("drop")),
                             hover=reference(behavior["hover"]) if behavior.get("hover") is not None else None,
                             idle=tuple(idle_rules), idle_after=_positive(behavior.get("idle_after", 30), "idle interval", 86400),
-                            reaction_seconds=_positive(behavior.get("reaction_seconds", 1.2), "reaction duration", 60))
+                            reaction_seconds=_positive(behavior.get("reaction_seconds", 1.2), "reaction duration", 60),
+                            activities=activities)
         raw_animations = data.get("animations", {})
         if not isinstance(raw_animations, dict) or len(raw_animations) > MAX_ANIMATIONS:
             raise PackError("invalid animations")

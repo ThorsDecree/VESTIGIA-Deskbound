@@ -1,7 +1,14 @@
 """Small deterministic state resolver; no desktop or Qt dependencies."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import random
 import time
+
+
+@dataclass(frozen=True)
+class ActivitySpec:
+    label: str
+    sprite: str
+    duration: float
 
 
 @dataclass(frozen=True)
@@ -14,6 +21,7 @@ class BehaviorSpec:
     idle: tuple[tuple[str, float, float], ...] = ()
     idle_after: float = 30.0
     reaction_seconds: float = 1.2
+    activities: dict[str, ActivitySpec] = field(default_factory=dict)
 
 
 class BehaviorEngine:
@@ -42,6 +50,24 @@ class BehaviorEngine:
 
     def set_frequency(self, frequency):
         self.frequency = max(0.0, float(frequency))
+        self._schedule_idle(self.clock())
+
+    def start_activity(self, activity_id):
+        """Start or queue a declared activity without interrupting a reaction."""
+        choice = self.spec.activities[activity_id]
+        self.update()
+        now = self.clock()
+        self.activity = choice.sprite
+        if self.override is not None:
+            self.activity_until = None
+            self.paused_remaining = choice.duration
+        else:
+            self.activity_until = now + choice.duration
+            self.paused_remaining = None
+
+    def stop_activity(self):
+        """Stop the activity while leaving a current interaction intact."""
+        self.activity = self.activity_until = self.paused_remaining = None
         self._schedule_idle(self.clock())
 
     def _interrupt(self, pose, until, now):
@@ -74,9 +100,10 @@ class BehaviorEngine:
         if self.override is not None:
             if self.override_until is None or now < self.override_until:
                 return self.pose
+            ended_at = self.override_until
             self.override = self.override_until = None
             if self.activity is not None:
-                self.activity_until = now + self.paused_remaining
+                self.activity_until = ended_at + self.paused_remaining
                 self.paused_remaining = None
         if self.activity is not None:
             if now < self.activity_until:

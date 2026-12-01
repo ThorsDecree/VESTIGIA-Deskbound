@@ -133,6 +133,16 @@ class DesktopController:
         self.windows[index].show_pose(self.windows[index].engine.pose)
         self.save()
 
+    def start_activity(self, index, activity_id):
+        window = self.windows[index]
+        window.engine.start_activity(activity_id)
+        window.show_pose(window.engine.pose)
+
+    def stop_activity(self, index):
+        window = self.windows[index]
+        window.engine.stop_activity()
+        window.show_pose(window.engine.pose)
+
     def set_pack(self, index, directory):
         """Validate and decode a replacement before touching the current window."""
         choice = "example" if directory == "example" else str(Path(directory).expanduser().resolve())
@@ -202,6 +212,13 @@ class DesktopController:
             self._action(sub, "Reset position", lambda checked=False, n=i: self.reset_position(n))
             self._action(sub, "Choose character pack…", lambda checked=False, n=i: self.choose_pack(n))
             self._action(sub, "Use Pip (example)", lambda checked=False, n=i: self.set_pack(n, "example"))
+            if window.pack.behavior.activities:
+                activities = sub.addMenu("Activities")
+                for activity_id, activity in window.pack.behavior.activities.items():
+                    self._action(activities, activity.label.replace("&", "&&"),
+                                 lambda checked=False, n=i, key=activity_id: self.start_activity(n, key))
+                activities.addSeparator()
+                self._action(activities, "Stop current activity", lambda checked=False, n=i: self.stop_activity(n)).setEnabled(window.engine.activity is not None)
             scales = sub.addMenu("Scale")
             for label, value in (("50%", .5), ("75%", .75), ("100%", 1.0), ("125%", 1.25), ("150%", 1.5), ("200%", 2.0)):
                 self._action(scales, label, lambda checked=False, n=i, v=value: self.set_scale(n, v), checked=item.scale == value)

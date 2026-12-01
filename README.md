@@ -31,7 +31,9 @@ until those checks pass.
 3. Run `python -m deskbound`. The app needs an available Windows notification
    area / system tray for recovery. Right-click its tray icon to add companions,
    hide/show, choose a character pack, toggle always-on-top or click-through,
-   set size or ambient frequency, reset a position, or quit. Clicking a
+   set size or ambient frequency, reset a position, or quit. Packs with named
+   activities offer an **Activities** submenu for starting or stopping them.
+   Clicking a
    hidden-icons arrow may be necessary to find the icon. A left click on the
    tray icon restores hidden companions.
 4. Poke Pip, or drag her by an opaque part. A sequence of quick pokes escalates

@@ -9,7 +9,7 @@ desktop-activity monitoring.
 
 - `packs.py` loads bounded declarative character data and validates references.
 - `behavior.py` resolves a persistent default pose, optional ambient activity,
-  and a higher-priority temporary reaction using an injectable monotonic clock
+  manually selected activity, and a higher-priority temporary reaction using an injectable monotonic clock
   and random generator. A reaction pauses the activity's remaining duration;
   release returns through a landing reaction before the activity resumes.
 - `geometry.py` maps an invariant registration anchor to the top left of any
@@ -26,7 +26,10 @@ desktop-activity monitoring.
 The current fixed priority is drag > reaction > activity > default; the
 click/hover/release reactions each replace the current reaction. Hover has a
 10-second cooldown. Click bursts reset after three seconds. Ambient frequency
-controls the idle interval, and zero disables new idle activities. General
+controls the idle interval, and zero disables new idle activities.
+Manually selected activities remain available when ambient activity is off;
+selecting one during a reaction queues it, and stopping one leaves the current
+reaction in place. Activity state is intentionally not persisted. General
 declarative priorities, conditions, schedules, event buses and wardrobe state
 are future design work, not implied features of this prototype.
 

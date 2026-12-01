@@ -72,6 +72,36 @@ class ControllerTests(unittest.TestCase):
             self.assertIs(load_settings(path)[0].motion, False)
             controller.shutdown()
 
+    def test_activity_menu_only_affects_the_selected_companion(self):
+        with tempfile.TemporaryDirectory() as folder:
+            pack = Path(folder) / "custom"
+            shutil.copytree(example_pack_path(), pack)
+            manifest_path = pack / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["behavior"]["activities"] = {
+                "paint_nails": {"label": "Paint nails", "sprite": "sleep", "duration": 20},
+                "arts": {"label": "Arts & crafts", "sprite": "giggle", "duration": 20},
+            }
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            controller = DesktopController(self.app, Path(folder) / "settings.json",
+                                           pack_override=pack, use_tray=False, show_windows=False)
+            controller.add_instance()
+            controller.menu = QMenu()
+            controller._rebuild_menu()
+            companions = [a.menu() for a in controller.menu.actions() if a.menu()]
+            activities = next(a.menu() for a in companions[1].actions() if a.text() == "Activities")
+            self.assertIn("Arts && crafts", [a.text() for a in activities.actions()])
+            next(a for a in activities.actions() if a.text() == "Paint nails").trigger()
+            self.assertEqual(controller.windows[1].engine.pose, "sleep")
+            self.assertEqual(controller.windows[1].current_sprite.name, "sleep")
+            self.assertEqual(controller.windows[0].engine.pose, "stand")
+            controller._rebuild_menu()
+            companions = [a.menu() for a in controller.menu.actions() if a.menu()]
+            activities = next(a.menu() for a in companions[1].actions() if a.text() == "Activities")
+            next(a for a in activities.actions() if a.text() == "Stop current activity").trigger()
+            self.assertEqual(controller.windows[1].engine.pose, "stand")
+            controller.shutdown()
+
     def test_temporarily_missing_pack_does_not_erase_saved_preference(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "settings.json"

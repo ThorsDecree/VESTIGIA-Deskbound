@@ -1,7 +1,7 @@
 {
   "schema": "deskbound.character/v1",
   "id": "org.vestigia.liora-draft",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "Liora Gutterstar (art draft)",
   "author": "VESTIGIA DREAM Committee",
   "license": "LicenseRef-Undecided",
@@ -62,11 +62,60 @@
         627,
         1243
       ]
+    },
+    "nails": {
+      "file": "sprites/nails.png",
+      "origin": [
+        627,
+        1243
+      ]
+    },
+    "nails_detail": {
+      "file": "sprites/nails-detail.png",
+      "origin": [
+        627,
+        1243
+      ]
+    },
+    "dangle_protest": {
+      "file": "sprites/dangle-protest.png",
+      "origin": [
+        627,
+        1243
+      ]
     }
   },
   "animations": {
-    "stand": [{"sprite": "stand", "duration": 5.0},
-              {"sprite": "wink", "duration": 0.3}]
+    "stand": [
+      {
+        "sprite": "stand",
+        "duration": 5.0
+      },
+      {
+        "sprite": "wink",
+        "duration": 0.3
+      }
+    ],
+    "nails": [
+      {
+        "sprite": "nails",
+        "duration": 1.0
+      },
+      {
+        "sprite": "nails_detail",
+        "duration": 1.0
+      }
+    ],
+    "dangle": [
+      {
+        "sprite": "dangle_protest",
+        "duration": 1.2
+      },
+      {
+        "sprite": "dangle",
+        "duration": 4.0
+      }
+    ]
   },
   "behavior": {
     "click": [
@@ -83,9 +132,21 @@
         "sprite": "sleep",
         "weight": 1,
         "duration": 8
+      },
+      {
+        "sprite": "nails",
+        "weight": 1,
+        "duration": 20
       }
     ],
     "idle_after": 35,
-    "reaction_seconds": 1.7
+    "reaction_seconds": 1.7,
+    "activities": {
+      "paint_nails": {
+        "label": "Paint nails 💅",
+        "sprite": "nails",
+        "duration": 20
+      }
+    }
   }
 }
