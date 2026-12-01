@@ -1,10 +1,11 @@
 import json
+import runpy
 import tempfile
 import unittest
 from pathlib import Path
 
 from deskbound.geometry import top_left_for_anchor
-from deskbound.settings import InstanceSettings, load_settings, save_settings
+from deskbound.settings import MAX_SETTINGS_BYTES, InstanceSettings, load_settings, save_settings
 
 
 class PersistenceTests(unittest.TestCase):
@@ -66,9 +67,83 @@ class PersistenceTests(unittest.TestCase):
             choices = {f"slot_{i:02d}" + "a" * 57: "b" * 64 for i in range(16)}
             values = [InstanceSettings(x=i, y=34, pack="🌼" * 1024,
                                        wardrobe_pack="example.friend", wardrobe=choices.copy())
-                      for i in range(20)]
+                      for i in range(64)]
             save_settings(path, values)
+            restored = load_settings(path)
+            self.assertEqual(len(restored), 64)
+            self.assertEqual(restored, values)
+
+    def test_large_scenes_keep_a_legacy_prefix_and_recoverable_backup(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            values = [InstanceSettings(x=i, y=34, motion=i % 2 == 0,
+                                       wardrobe_pack="example.friend", wardrobe={"prop": "star"})
+                      for i in range(51)]
+            save_settings(path, values)
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(len(data["instances"]), 20)
+            self.assertEqual(len(data["motion"]), 20)
+            self.assertEqual(len(data["wardrobe"]), 20)
+            self.assertEqual(len(data["overflow"]["instances"]), 31)
             self.assertEqual(load_settings(path), values)
+            backup = path.with_name(path.name + ".full-scene-backup")
+            self.assertEqual(load_settings(backup), values)
+            # Exercise the actual previous reader and writer, not a simulated
+            # downgrade. Its first 20 remain usable and its save drops overflow.
+            legacy = runpy.run_path(str(Path(__file__).parent / "fixtures" / "settings_pre_64.py"))
+            old_items = legacy["load_settings"](path)
+            self.assertEqual(len(old_items), 20)
+            self.assertEqual([item.x for item in old_items], list(range(20)))
+            legacy["save_settings"](path, old_items)
+            self.assertEqual(len(load_settings(path)), 20)
+            self.assertEqual(load_settings(backup), values)
+            # If the user starts adding characters after opening an old build,
+            # retain the previous larger backup before replacing the latest one.
+            new_scene = load_settings(path) + [InstanceSettings(x=999)]
+            save_settings(path, new_scene)
+            recovery = list(path.parent.glob(path.name + ".recovery-*.json"))
+            self.assertEqual(len(recovery), 1)
+            self.assertEqual(load_settings(recovery[0]), values)
+            self.assertEqual(load_settings(backup), new_scene)
+
+    def test_oversized_scene_is_recoverable_after_previous_reader_falls_back(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            values = [InstanceSettings(x=i, pack="\U0001f31f" * 1024) for i in range(64)]
+            save_settings(path, values)
+            legacy = runpy.run_path(str(Path(__file__).parent / "fixtures" / "settings_pre_64.py"))
+            self.assertGreater(path.stat().st_size, legacy["MAX_SETTINGS_BYTES"])
+            old_items = legacy["load_settings"](path)
+            self.assertEqual(len(old_items), 1)
+            self.assertEqual(old_items[0].pack, "example")
+            legacy["save_settings"](path, old_items)
+            backup = path.with_name(path.name + ".full-scene-backup")
+            self.assertEqual(load_settings(backup), values)
+            new_scene = [InstanceSettings(x=i) for i in range(21)]
+            save_settings(path, new_scene)
+            recovery = list(path.parent.glob(path.name + ".recovery-*.json"))
+            self.assertEqual(len(recovery), 1)
+            self.assertEqual(load_settings(recovery[0]), values)
+
+    def test_malformed_overflow_does_not_erase_legacy_companions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            path.write_text(json.dumps({"schema": 1, "instances": [{"x": 12, "y": 34}],
+                                        "overflow": {"instances": "invalid"}}), encoding="utf-8")
+            self.assertEqual((load_settings(path)[0].x, load_settings(path)[0].y), (12, 34))
+
+    def test_unexpectedly_large_backup_does_not_replace_either_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            values = [InstanceSettings(x=i) for i in range(21)]
+            save_settings(path, values)
+            original = path.read_bytes()
+            backup = path.with_name(path.name + ".full-scene-backup")
+            backup.write_bytes(b"x" * (MAX_SETTINGS_BYTES + 1))
+            with self.assertRaises(OSError):
+                save_settings(path, values)
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(backup.stat().st_size, MAX_SETTINGS_BYTES + 1)
 
 
 if __name__ == "__main__":

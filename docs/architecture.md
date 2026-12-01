@@ -20,7 +20,11 @@ desktop-activity monitoring.
   It uses translucent frameless windows and Qt's no-focus, topmost, and
   full-input-transparent flags. Alpha hit-testing on actual Windows remains a
   question for the spike, not an established result.
-- `gui/controller.py` manages instances, persistence and tray recovery;
+- `gui/controller.py` manages instances, persistence, per-character context
+  menus and tray recovery. Newly added or restored copies of a loaded pack share
+  its decoded images. Explicitly choosing a pack reloads it for that companion
+  and uses a separate image set. Distinct packs also use separate memory, and
+  large mixed-pack scenes need Windows stress testing.
   `gui/preview.py` is a normal-window pose and wardrobe preview. Both the
   desktop window and preview use `gui/composition.py` for registered layers.
 
@@ -67,9 +71,19 @@ Choices live in a root-level settings extension for each companion and its
 character-pack ID; a different selected pack clears the previous choices.
 When a pack is temporarily unavailable the original preference remains saved.
 Older app versions ignore the extension but discard it if they save settings.
-They also have a 128,000-byte settings limit, so a very large new scene can
-exceed that limit and trigger their default-settings fallback. This reader is
-bounded at 400,000 bytes to accommodate the supported scene and wardrobe sizes.
+For scenes above 20 companions, the first 20 remain in the original v1 lists;
+additional entries and their choices occupy a root-level `overflow` extension.
+The current reader accepts up to 64 companions and 1,400,000 settings bytes.
+Previous versions have 128,000- or 400,000-byte limits: a file larger than a
+given version supports causes its default-settings fallback. When it fits, an
+older version reads at most the first 20 and drops the overflow on saving.
+
+Each larger-scene save atomically updates `settings.json.full-scene-backup`
+before the primary file. If the existing primary and backup files differ before
+a later larger-scene save, it first preserves the old backup as a uniquely named
+`settings.json.recovery-*.json`. This also preserves the backup if the tolerant
+reader repairs damaged optional fields. Close all
+running versions and copy the desired backup over `settings.json` to recover.
 
 ## Coordinates
 

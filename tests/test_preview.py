@@ -242,7 +242,7 @@ assert bytes(rendered.bits()) == bytes(expected.bits()), "mirror differs from de
             controller.menu = QMenu()
             controller._rebuild_menu()
             self.assertIn("Open pack in mirror…", [a.text() for a in controller.menu.actions()])
-            companion = next(a.menu() for a in controller.menu.actions() if a.menu())
+            companion = next(a.menu() for a in controller.menu.actions() if a.text().endswith(" #1"))
             next(a for a in companion.actions() if a.text() == "Preview this pack…").trigger()
             self.assertEqual(len(controller.previews), 1)
             preview = next(iter(controller.previews))

@@ -162,7 +162,7 @@ class WardrobeTests(unittest.TestCase):
             controller.add_instance()
             controller.menu = QMenu()
             controller._rebuild_menu()
-            companions = [a.menu() for a in controller.menu.actions() if a.menu()]
+            companions = [a.menu() for a in controller.menu.actions() if a.menu() and " #" in a.text()]
             wardrobe = next(a.menu() for a in companions[1].actions() if a.text() == "Wardrobe")
             outfit = next(a.menu() for a in wardrobe.actions() if a.text() == "Outfit")
             next(a for a in outfit.actions() if a.text() == "Cozy scarf").trigger()
@@ -174,7 +174,7 @@ class WardrobeTests(unittest.TestCase):
             self.assertEqual(restored.settings[1].wardrobe, {"outfit": "scarf"})
             restored.menu = QMenu()
             restored._rebuild_menu()
-            companions = [a.menu() for a in restored.menu.actions() if a.menu()]
+            companions = [a.menu() for a in restored.menu.actions() if a.menu() and " #" in a.text()]
             wardrobe = next(a.menu() for a in companions[1].actions() if a.text() == "Wardrobe")
             outfit = next(a.menu() for a in wardrobe.actions() if a.text() == "Outfit")
             self.assertTrue(next(a for a in outfit.actions() if a.text() == "Cozy scarf").isChecked())
@@ -251,7 +251,7 @@ class WardrobeTests(unittest.TestCase):
             fallback = DesktopController(self.app, path, use_tray=False, show_windows=False)
             fallback.menu = QMenu()
             fallback._rebuild_menu()
-            companion = next(a.menu() for a in fallback.menu.actions() if a.menu())
+            companion = next(a.menu() for a in fallback.menu.actions() if a.text().endswith(" #1"))
             self.assertNotIn("Wardrobe", [a.text() for a in companion.actions()])
             with self.assertRaises(ValueError):
                 fallback.set_wardrobe(0, "outfit", "violet_sweater")

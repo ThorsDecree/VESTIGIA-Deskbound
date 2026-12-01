@@ -1,7 +1,7 @@
 """Qt candidate: a frameless per-pixel translucent desktop companion."""
 import time
 
-from PySide6.QtCore import QPoint, QRectF, Qt, QTimer
+from PySide6.QtCore import QPoint, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QApplication, QWidget
 
@@ -11,12 +11,14 @@ from .composition import draw_composition, load_images
 
 
 class CompanionWindow(QWidget):
-    def __init__(self, pack, settings, on_changed, *, timer=True, clock=time.monotonic):
+    context_requested = Signal(QPoint)
+
+    def __init__(self, pack, settings, on_changed, *, timer=True, clock=time.monotonic, images=None):
         super().__init__()
         self.pack, self.settings, self.on_changed = pack, settings, on_changed
         self.temporary_fallback = False
         self.engine = BehaviorEngine(pack.behavior, clock=clock, frequency=settings.frequency)
-        self._images = load_images(pack)
+        self._images = load_images(pack) if images is None else images
         self._press_pos = self._press_anchor = None
         self._dragging = False
         self.current_sprite = pack.sprite(pack.fallback)
@@ -84,6 +86,13 @@ class CompanionWindow(QWidget):
         self.engine.handle("hover")
         self.show_pose(self.engine.pose)
         super().enterEvent(event)
+
+    def contextMenuEvent(self, event):
+        if self.settings.click_through:
+            event.ignore()
+            return
+        event.accept()
+        self.context_requested.emit(event.globalPos())
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:

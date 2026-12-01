@@ -31,7 +31,11 @@ until those checks pass.
 3. Run `python -m deskbound`. The app needs an available Windows notification
    area / system tray for recovery. Right-click its tray icon to add companions,
    hide/show, choose a character pack, toggle always-on-top or click-through,
-   set size or ambient frequency, reset a position, or quit. Packs with named
+   set size or ambient frequency, reset a position, or quit. **Scale all** sets
+   every companion, including hidden ones, to the selected absolute size without
+   changing their saved anchors. Right-click a companion for that companion's
+   own controls. When click-through is enabled, use the tray to turn it off.
+   Packs with named
    activities offer an **Activities** submenu for starting or stopping them.
    Packs with wardrobe options offer a **Wardrobe** submenu per companion. Pip
    can try a sweater and a star wand; each slot also has a **None** choice.
@@ -47,6 +51,21 @@ appropriate configuration directory). Per-instance anchors and settings are
 saved; off-screen positions are brought back to the primary screen at startup.
 Wardrobe selections are saved per companion for its current character pack.
 Layers appear only on poses for which the pack includes matching artwork.
+
+Scenes support up to 64 companions. Newly added or restored copies of an already
+loaded pack share decoded artwork. Explicitly selecting a pack reloads its files
+for that companion; separate pack loads use additional memory. A scene with 50
+or more distinct high-resolution packs has not yet been stress-tested on Windows.
+
+When a scene has more than 20 companions, Deskbound also saves
+`settings.json.full-scene-backup` in the same settings folder. An older build
+normally sees only the first 20, and saving there removes the rest from its
+settings file. An exceptionally large file can exceed an older build's size
+limit and make it start with a default companion instead. To restore a larger
+scene, close every Deskbound version and copy the backup over `settings.json`.
+If the primary file diverged from its backup before a larger-scene save, the
+previous backup is preserved as `settings.json.recovery-*.json`; choose the
+desired copy before replacing the settings file.
 
 For a different **unpacked** local pack, run
 `python -m deskbound --pack C:\path\to\pack`. Preview the default or another
