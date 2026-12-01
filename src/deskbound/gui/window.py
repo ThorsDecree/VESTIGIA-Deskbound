@@ -14,6 +14,7 @@ class CompanionWindow(QWidget):
     def __init__(self, pack, settings, on_changed, *, timer=True, clock=time.monotonic):
         super().__init__()
         self.pack, self.settings, self.on_changed = pack, settings, on_changed
+        self.temporary_fallback = False
         self.engine = BehaviorEngine(pack.behavior, clock=clock, frequency=settings.frequency)
         self._images = {}
         QImageReader.setAllocationLimit(64)
@@ -82,7 +83,27 @@ class CompanionWindow(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        layers = {"behind": [], "front": []}
+        if not self.temporary_fallback and self.settings.wardrobe_pack == self.pack.id:
+            for slot_id, slot in self.pack.wardrobe.items():
+                option = slot.options.get(self.settings.wardrobe.get(slot_id))
+                if option is not None:
+                    frame = option.frames.get(self.current_sprite.name)
+                    if frame is not None:
+                        layers[slot.layer].append(frame)
+        for name in layers["behind"]:
+            self._draw_layer(painter, name)
         painter.drawImage(QRectF(self.rect()), self._images[self.current_sprite.name])
+        for name in layers["front"]:
+            self._draw_layer(painter, name)
+
+    def _draw_layer(self, painter, name):
+        base, layer = self.current_sprite, self.pack.sprites[name]
+        sx, sy = self.width() / base.width, self.height() / base.height
+        bounds = QRectF((base.origin[0] - layer.origin[0]) * sx,
+                        (base.origin[1] - layer.origin[1]) * sy,
+                        layer.width * sx, layer.height * sy)
+        painter.drawImage(bounds, self._images[name])
 
     def enterEvent(self, event):
         self.engine.handle("hover")

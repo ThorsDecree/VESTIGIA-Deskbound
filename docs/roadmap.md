@@ -9,7 +9,7 @@ promises or prerequisites for enjoying one companion.
 | --- | --- | --- |
 | 0 · Desktop mechanics | Transparent frameless window, alpha hit tests, pass-through, dragging, focus, tray recovery, topmost, DPI, multi-monitor and clean shutdown on Windows. | Qt candidate implemented. A tester reports the app working cleanly and shared a screenshot with Liora and Anima together; the detailed [Windows matrix](windows-spike.md) remains open. |
 | 1 · Download a brat | Local versioned character packs, PNG poses, click escalation, drag/release, idle, independent instances, persistence, tray, frequency control, preview, tests, portable Windows build. | Prototype and Windows candidate build exist. Pip ships with the app; Liora, Anima, and Bubbles have separate draft packs. Select unpacked folders manually; ZIP import is not implemented. |
-| 2 · The wardrobe | Layered sprites, independent rig/attachment profiles, variants, slots, saved outfits and rotation. Manual choices win. | Planned. |
+| 2 · The wardrobe | Layered sprites, independent rig/attachment profiles, variants, slots, saved outfits and rotation. Manual choices win. | First slice: per-companion manual outfit and prop slots with saved choices and pose-matched layers. Independent rigs, separate wardrobe packs, and rotation remain planned. |
 | 3 · Little ambient lives | Reusable behavior packs, resumable sequences, schedules, optional weather and animation. | Planned. |
 | 4 · Desktop habitats | Environment packs, furniture slots, scenes, proximity and coordinated gestures. | Planned. |
 | 5 · Creator ecosystem | Visual authoring, validation/import/export, public collections, opt-in event adapters, resident homepage links. | Planned. |
@@ -20,13 +20,13 @@ promises or prerequisites for enjoying one companion.
    remaining Windows checks, especially transparent-area clicks, focus, tray
    recovery, DPI and monitors. Make the first-run and pack selection experience
    easier; a safe ZIP importer is a candidate, not an implemented feature.
-2. **Make one small thing move.** Explore frame-based loops or named layers
-   using a single character and a simple, bounded example such as Anima's halo
-   or a little bubble. Existing full-sprite packs should keep working.
-3. **Give the dolls something to do.** Extend the current interruption model
-   into authored, resumable activities: reading a book, painting nails,
-   arranging marigolds, or sipping juice. A poke or drag can interrupt an
-   activity without discarding its remaining time.
+2. **Try the first wardrobe slice.** Pip can wear a sweater and hold a wand;
+   creators can add registered, pose-specific layers to existing character
+   packs. Check the tray, animation, transparency and pack switching on Windows.
+   Explore reusable wardrobe packs, authoring, rigs and rotation afterward.
+3. **Give the dolls more to do.** Frame loops and manually selected resumable
+   activities are implemented; Liora can paint her nails. Explore more authored
+   activities such as reading, arranging marigolds, or sipping juice.
 4. **Build furniture and shared places.** Try one prop with a named interaction
    slot, then scenes such as a couch, bookshelf, nail station or frog pond.
    Proximity can later trigger coordinated gestures or shared activities.
@@ -39,12 +39,13 @@ continue alongside them.
 
 ## Wardrobes, habitats, and expressive bits
 
-Layered outfits and props need versioned rigs and named attachment points,
+The first outfit and prop layers are anchored to authored frames. Reusable
+outfits and props will need versioned rigs and named attachment points,
 including room for characters whose bodies do not share the same anatomy. A
 manual outfit choice should take precedence over rotation or scheduling.
 Animated halos, tails, hands, bubbles and other parts can be independent
-layers when a pack opts into the relevant rig. Today's packs use complete
-still images and swap the whole pose.
+layers when a pack opts into the relevant rig. Today's base character poses
+and animations still use complete images; wardrobe layers are authored PNGs.
 
 Habitats can have movable furniture, saved scenes and shared interaction slots:
 a frog pond, a lantern, a cassette player, a couch, or a little nail salon.

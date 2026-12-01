@@ -25,6 +25,10 @@ class DesktopController:
         self.menu = None
         for item in self.settings:
             self._create_window(item)
+            window = self.windows[-1]
+            if not window.temporary_fallback and item.wardrobe_pack != window.pack.id:
+                item.wardrobe_pack, item.wardrobe = None, {}
+                window.update()
         if use_tray:
             icon_path = self.windows[0].pack.sprite(self.windows[0].pack.fallback).path
             self.tray = QSystemTrayIcon(QIcon(QPixmap(str(icon_path))), self.app)
@@ -66,6 +70,7 @@ class DesktopController:
                 self.tray.showMessage("Deskbound pack unavailable", warning)
             pack = load_pack(example_pack_path())
             window = CompanionWindow(pack, item, self.save)
+            window.temporary_fallback = True
         self.windows.append(window)
         if item.visible and self.show_windows:
             window.show()
@@ -143,6 +148,22 @@ class DesktopController:
         window.engine.stop_activity()
         window.show_pose(window.engine.pose)
 
+    def set_wardrobe(self, index, slot_id, option_id):
+        window, item = self.windows[index], self.settings[index]
+        if window.temporary_fallback:
+            raise ValueError("choose a character pack before changing its wardrobe")
+        slot = window.pack.wardrobe.get(slot_id)
+        if slot is None or (option_id is not None and option_id not in slot.options):
+            raise ValueError("unknown wardrobe choice")
+        if item.wardrobe_pack != window.pack.id:
+            item.wardrobe_pack, item.wardrobe = window.pack.id, {}
+        if option_id is None:
+            item.wardrobe.pop(slot_id, None)
+        else:
+            item.wardrobe[slot_id] = option_id
+        window.update()
+        self.save()
+
     def set_pack(self, index, directory):
         """Validate and decode a replacement before touching the current window."""
         choice = "example" if directory == "example" else str(Path(directory).expanduser().resolve())
@@ -151,6 +172,8 @@ class DesktopController:
         replacement = CompanionWindow(pack, item, self.save)
         previous = self.windows[index]
         item.pack = choice
+        if item.wardrobe_pack != pack.id:
+            item.wardrobe_pack, item.wardrobe = None, {}
         self.windows[index] = replacement
         if item.visible and self.show_windows:
             replacement.show()
@@ -212,6 +235,18 @@ class DesktopController:
             self._action(sub, "Reset position", lambda checked=False, n=i: self.reset_position(n))
             self._action(sub, "Choose character pack…", lambda checked=False, n=i: self.choose_pack(n))
             self._action(sub, "Use Pip (example)", lambda checked=False, n=i: self.set_pack(n, "example"))
+            if window.pack.wardrobe and not window.temporary_fallback:
+                wardrobe = sub.addMenu("Wardrobe")
+                selected = item.wardrobe if item.wardrobe_pack == window.pack.id else {}
+                for slot_id, slot in window.pack.wardrobe.items():
+                    slot_menu = wardrobe.addMenu(slot.label.replace("&", "&&"))
+                    selected_id = selected.get(slot_id)
+                    self._action(slot_menu, "None", lambda checked=False, n=i, key=slot_id: self.set_wardrobe(n, key, None),
+                                 checked=selected_id not in slot.options)
+                    for option_id, option in slot.options.items():
+                        self._action(slot_menu, option.label.replace("&", "&&"),
+                                     lambda checked=False, n=i, key=slot_id, value=option_id: self.set_wardrobe(n, key, value),
+                                     checked=selected_id == option_id)
             if window.pack.behavior.activities:
                 activities = sub.addMenu("Activities")
                 for activity_id, activity in window.pack.behavior.activities.items():

@@ -16,11 +16,37 @@
     "sign": {"file": "sprites/sign.png", "origin": [150, 260]},
     "dangle": {"file": "sprites/dangle.png", "origin": [128, 240]},
     "land": {"file": "sprites/land.png", "origin": [128, 240]},
-    "sleep": {"file": "sprites/sleep.png", "origin": [128, 240]}
+    "sleep": {"file": "sprites/sleep.png", "origin": [128, 240]},
+    "sweater_violet": {"file": "sprites/wardrobe-violet-sweater.png", "origin": [128, 240]},
+    "sweater_teal": {"file": "sprites/wardrobe-teal-sweater.png", "origin": [128, 240]},
+    "star_wand": {"file": "sprites/wardrobe-star-wand.png", "origin": [128, 240]}
   },
   "animations": {
     "stand": [{"sprite": "stand", "duration": 4.0},
               {"sprite": "wink", "duration": 0.3}]
+  },
+  "wardrobe": {
+    "outfit": {
+      "label": "Outfit", "layer": "front",
+      "options": {
+        "violet_sweater": {"label": "Violet sweater", "frames": {
+          "stand": "sweater_violet", "wink": "sweater_violet", "giggle": "sweater_violet",
+          "dangle": "sweater_violet", "land": "sweater_violet", "sleep": "sweater_violet"
+        }},
+        "teal_sweater": {"label": "Teal sweater", "frames": {
+          "stand": "sweater_teal", "wink": "sweater_teal", "giggle": "sweater_teal",
+          "dangle": "sweater_teal", "land": "sweater_teal", "sleep": "sweater_teal"
+        }}
+      }
+    },
+    "prop": {
+      "label": "Prop", "layer": "front",
+      "options": {
+        "star_wand": {"label": "Star wand", "frames": {
+          "stand": "star_wand", "wink": "star_wand", "giggle": "star_wand", "land": "star_wand"
+        }}
+      }
+    }
   },
   "behavior": {
     "click": ["wink", "giggle", "sign"],
