@@ -36,6 +36,30 @@ class PackTests(unittest.TestCase):
         pack = self.load()
         self.assertEqual(pack.name, "Friend")
         self.assertEqual(pack.sprite("missing").name, "idle")
+        self.assertEqual(pack.behavior.activities, {})
+
+    def test_manual_activity_declarations_load(self):
+        self.manifest["behavior"]["activities"] = {
+            "paint_nails": {"label": "Paint nails", "sprite": "idle", "duration": 20}
+        }
+        activity = self.load().behavior.activities["paint_nails"]
+        self.assertEqual((activity.label, activity.sprite, activity.duration), ("Paint nails", "idle", 20.0))
+
+    def test_invalid_manual_activities_are_rejected(self):
+        valid = {"label": "Paint nails", "sprite": "idle", "duration": 20}
+        cases = [
+            [], {"Bad id": valid}, {"a": {}}, {"a": {**valid, "sprite": "missing"}},
+            {"a": {**valid, "label": ""}}, {"a": {**valid, "label": "X" * 65}},
+            {"a": {**valid, "label": "Bad\nlabel"}}, {"a": {**valid, "duration": 0}},
+            {"a": {**valid, "duration": 3601}}, {"a": {**valid, "duration": True}},
+            {"a": {**valid, "duration": float("nan")}}, {"a": {**valid, "extra": "field"}},
+            {f"activity_{i}": valid for i in range(33)},
+        ]
+        for activities in cases:
+            with self.subTest(activities=activities):
+                self.manifest["behavior"]["activities"] = activities
+                with self.assertRaises(PackError):
+                    self.load()
 
     def test_pack_can_declare_high_resolution_pixel_ratio(self):
         self.manifest["pixel_ratio"] = 5

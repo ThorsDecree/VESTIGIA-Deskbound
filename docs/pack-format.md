@@ -59,6 +59,27 @@ optional `idle` list of `{sprite, weight, duration}`. `idle_after` and
 `reaction_seconds` are seconds. The current engine supports this narrow
 vocabulary and fixed priorities; packs cannot specify executable conditions.
 
+Packs may additionally declare a small set of manually selectable activities:
+
+```json
+"activities": {
+  "paint_nails": {"label": "Paint nails 💅", "sprite": "nails", "duration": 20}
+}
+```
+
+Place this object inside `behavior`. Each activity has an ID made of lowercase
+ASCII letters, digits, underscores or hyphens (up to 64 characters), a
+printable label (up to 64 characters), an existing sprite, and a positive
+duration of at most 3600 seconds. Up to 32 activities are allowed. The tray
+offers these per companion and can stop an activity. A selection replaces the
+current activity; if a reaction is active, it waits for that reaction to end.
+Clicks and dragging pause its remaining time and it resumes after the reaction.
+The engine recognizes a click on release and a drag after movement crosses the
+drag threshold; an activity that finishes before then remains finished.
+The activity is temporary and is not restored on restart. Ambient frequency off
+does not disable an explicitly chosen activity. Older clients ignore this
+optional field; packs without it work unchanged.
+
 The loader caps JSON at 128 KB, individual encoded PNGs at 8 MiB and 2048 ×
 2048 pixels, the pack at 64 sprites, 32 MiB encoded and 16 million declared
 pixels. It checks signatures and dimensions before Qt decodes images, verifies
