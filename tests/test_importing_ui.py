@@ -51,7 +51,8 @@ class ImportMenuTests(unittest.TestCase):
             self.assertEqual(len(controller.windows), 2)
             self.assertEqual(controller.windows[1].pack.id, "org.vestigia.example-pip")
             installed = Path(controller.settings[1].pack)
-            self.assertEqual(installed.parent, root / "packs")
+            # Windows can spell the same directory using its short 8.3 name.
+            self.assertTrue(installed.parent.samefile(root / "packs"))
             self.assertTrue((installed / "manifest.json").is_file())
             self.assertEqual(load_settings(path)[1].pack, str(installed))
             controller.shutdown()
