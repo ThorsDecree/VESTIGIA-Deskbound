@@ -27,6 +27,32 @@ per logical desktop pixel at 100% scale. All sprites share this ratio; origins
 remain in source pixels. A 1250-pixel canvas at ratio 5 displays at about 250
 logical pixels, preserving sharp source art without filling the screen.
 
+An optional `animations` object maps a semantic pose to a looping sequence of
+declared sprite names and durations in seconds:
+
+```json
+"animations": {
+  "stand": [
+    {"sprite": "stand", "duration": 4.0},
+    {"sprite": "wink", "duration": 0.3}
+  ]
+}
+```
+
+Each pose and frame must name a declared sprite. A pack may declare at most 32
+animated poses and 32 frames per pose; each duration must be finite and between
+0.2 and 60 seconds inclusive. Frames are still PNGs, not executable content.
+The renderer uses each frame's own registration origin and samples timing on
+the existing roughly 100 ms window tick. A frame reference selects a still
+sprite directly, even if that sprite also has an animation; it is not recursive.
+
+Animation changes the displayed image, not the underlying behavior pose. A
+click or drag can interrupt it; a newly entered pose starts its own sequence at
+the first frame. **Animate frames** in each companion's tray menu disables frame
+playback while retaining still-pose reactions. Ambient idle activities have a
+separate control. Older v1 clients ignore this optional field and display the
+ordinary static sprites; existing packs without it continue to load as before.
+
 `behavior` contains a nonempty ordered `click` list (each rapid click moves to
 the next item, staying on the last), `drag`, `drop`, optional `hover`, and an
 optional `idle` list of `{sprite, weight, duration}`. `idle_after` and

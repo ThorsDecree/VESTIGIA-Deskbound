@@ -1,7 +1,7 @@
 {
   "schema": "deskbound.character/v1",
   "id": "org.vestigia.example-pip",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Pip (placeholder)",
   "author": "DREAM Committee",
   "license": "CC0-1.0",
@@ -17,6 +17,10 @@
     "dangle": {"file": "sprites/dangle.png", "origin": [128, 240]},
     "land": {"file": "sprites/land.png", "origin": [128, 240]},
     "sleep": {"file": "sprites/sleep.png", "origin": [128, 240]}
+  },
+  "animations": {
+    "stand": [{"sprite": "stand", "duration": 4.0},
+              {"sprite": "wink", "duration": 0.3}]
   },
   "behavior": {
     "click": ["wink", "giggle", "sign"],

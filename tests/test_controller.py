@@ -7,7 +7,7 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 try:
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QMenu
 except ImportError:
     QApplication = None
 
@@ -38,6 +38,38 @@ class ControllerTests(unittest.TestCase):
             self.assertEqual(saved[1].frequency, 0)
             controller.remove_instance(1)
             self.assertEqual(len(load_settings(path)), 1)
+            controller.shutdown()
+
+    def test_motion_choice_persists_independently_for_each_companion(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            controller = DesktopController(self.app, path, use_tray=False, show_windows=False)
+            controller.add_instance()
+            self.assertTrue(callable(getattr(controller, "set_motion", None)))
+            controller.set_motion(1, False)
+            saved = load_settings(path)
+            self.assertIs(saved[0].motion, True)
+            self.assertIs(saved[1].motion, False)
+            controller.shutdown()
+            restored = DesktopController(self.app, path, use_tray=False, show_windows=False)
+            self.assertIs(restored.settings[0].motion, True)
+            self.assertIs(restored.settings[1].motion, False)
+            restored.shutdown()
+
+    def test_tray_motion_action_changes_and_persists_the_choice(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            controller = DesktopController(self.app, path, use_tray=False, show_windows=False)
+            controller.menu = QMenu()
+            controller._rebuild_menu()
+            companion = next(action.menu() for action in controller.menu.actions() if action.menu())
+            actions = {action.text(): action for action in companion.actions()}
+            self.assertIn("Animate frames", actions)
+            motion = actions["Animate frames"]
+            self.assertTrue(motion.isChecked())
+            motion.trigger()
+            self.assertIs(controller.settings[0].motion, False)
+            self.assertIs(load_settings(path)[0].motion, False)
             controller.shutdown()
 
     def test_temporarily_missing_pack_does_not_erase_saved_preference(self):

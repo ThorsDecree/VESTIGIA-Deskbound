@@ -1,7 +1,6 @@
 """Declarative, locally loaded character packs with bounded PNG assets."""
 from dataclasses import dataclass
 import json
-import math
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import struct
@@ -14,6 +13,8 @@ MAX_DIMENSION = 2048
 MAX_SPRITES = 64
 MAX_TOTAL_PIXELS = 16_000_000
 MAX_TOTAL_BYTES = 32 * 1024 * 1024
+MAX_ANIMATIONS = 32
+MAX_ANIMATION_FRAMES = 32
 
 
 class PackError(ValueError):
@@ -42,9 +43,25 @@ class Pack:
     behavior: BehaviorSpec
     root: Path
     pixel_ratio: float
+    animations: dict[str, tuple[tuple[str, float], ...]]
 
     def sprite(self, name):
         return self.sprites.get(name, self.sprites[self.fallback])
+
+    def frame(self, pose, elapsed):
+        """Resolve an optional looping visual frame without changing the pose."""
+        sprite = self.sprite(pose)
+        frames = self.animations.get(sprite.name)
+        if not frames:
+            return sprite
+        # Integer nanoseconds avoid float subtraction drifting across frame edges.
+        durations = [round(duration * 1_000_000_000) for _, duration in frames]
+        offset = round(max(0.0, elapsed) * 1_000_000_000) % sum(durations)
+        for (name, _), duration in zip(frames, durations):
+            if offset < duration:
+                return self.sprites[name]
+            offset -= duration
+        return self.sprites[frames[-1][0]]
 
 
 def _unique_object(pairs):
@@ -63,7 +80,7 @@ def _text(value, label, max_length=128):
 
 
 def _positive(value, label, maximum):
-    if type(value) not in (int, float) or not math.isfinite(value) or not 0 < value <= maximum:
+    if type(value) not in (int, float) or not 0 < value <= maximum:
         raise PackError(f"invalid {label}")
     return float(value)
 
@@ -168,7 +185,26 @@ def load_pack(directory):
                             hover=reference(behavior["hover"]) if behavior.get("hover") is not None else None,
                             idle=tuple(idle_rules), idle_after=_positive(behavior.get("idle_after", 30), "idle interval", 86400),
                             reaction_seconds=_positive(behavior.get("reaction_seconds", 1.2), "reaction duration", 60))
-        return Pack(pack_id, version, name, author, license_id, rig, fallback, sprites, spec, root, pixel_ratio)
+        raw_animations = data.get("animations", {})
+        if not isinstance(raw_animations, dict) or len(raw_animations) > MAX_ANIMATIONS:
+            raise PackError("invalid animations")
+        animations = {}
+        for pose, frames in raw_animations.items():
+            if pose not in sprites or not isinstance(frames, list) or not 1 <= len(frames) <= MAX_ANIMATION_FRAMES:
+                raise PackError("invalid animated pose or frame list")
+            sequence = []
+            for item in frames:
+                if not isinstance(item, dict) or set(item) != {"sprite", "duration"}:
+                    raise PackError("invalid animation frame")
+                frame = item["sprite"]
+                if not isinstance(frame, str) or frame not in sprites:
+                    raise PackError("animation refers to missing sprite")
+                duration = _positive(item["duration"], "frame duration", 60)
+                if duration < 0.2:
+                    raise PackError("frame duration is too short")
+                sequence.append((frame, duration))
+            animations[pose] = tuple(sequence)
+        return Pack(pack_id, version, name, author, license_id, rig, fallback, sprites, spec, root, pixel_ratio, animations)
     except PackError:
         raise
     except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError) as exc:

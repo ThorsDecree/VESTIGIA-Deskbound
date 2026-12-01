@@ -11,8 +11,11 @@ implemented.
 
 Quick clicks cycle through wink, giggle, pout, and the STOP POKING sign.
 Dragging uses the surprised pose; the wink is a temporary landing pose. The
-hoodie pose is an occasional idle. Each image is 1254 × 1254 pixels with the
-provisional origin `[627, 1243]` and pixel ratio 5. Alignment, transparent-area
+hoodie pose is an occasional idle. Her standing pose loops a brief wink on
+Deskbound builds that support frame animation; older builds keep the static
+poses. Use **Animate frames** in her tray menu to turn the loop on or off.
+Each image is 1254 × 1254 pixels with the provisional origin `[627, 1243]` and
+pixel ratio 5. Alignment, transparent-area
 interaction, and tray recovery still need hands-on Windows testing.
 
 The sprites were generated on 2026-11-30 in the active ChatGPT house using a

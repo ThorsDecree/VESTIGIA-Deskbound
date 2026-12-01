@@ -21,6 +21,19 @@ if QApplication is not None:
     from deskbound.settings import InstanceSettings
 
 
+def make_animated_pack(folder):
+    root = Path(folder) / "animated"
+    shutil.copytree(example_pack_path(), root)
+    path = root / "manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    manifest["animations"] = {
+        "stand": [{"sprite": "stand", "duration": 0.5},
+                  {"sprite": "sign", "duration": 0.5}]
+    }
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    return load_pack(root)
+
+
 @unittest.skipIf(QApplication is None, "PySide6 is not installed")
 class WindowTests(unittest.TestCase):
     @classmethod
@@ -73,6 +86,75 @@ class WindowTests(unittest.TestCase):
             window = CompanionWindow(pack, instance, lambda: None, timer=False)
             self.assertEqual((window.width(), window.height()), (128, 128))
             self.assertEqual((window.x(), window.y()), (236, 280))
+            window.close()
+
+    def test_animated_frames_keep_the_world_anchor_and_survive_layout_refresh(self):
+        import inspect
+        self.assertIn("clock", inspect.signature(CompanionWindow).parameters)
+        with tempfile.TemporaryDirectory() as folder:
+            pack = make_animated_pack(folder)
+            now = [0.0]
+            instance = InstanceSettings(x=300, y=400)
+            window = CompanionWindow(pack, instance, lambda: None, timer=False, clock=lambda: now[0])
+            self.assertEqual(window.current_sprite.name, "stand")
+            now[0] = 0.6
+            window._tick()
+            self.assertEqual(window.current_sprite.name, "sign")
+            self.assertEqual((window.x(), window.y()), (150, 140))
+            instance.scale = 2
+            window.show_pose(window.engine.pose)
+            self.assertEqual(window.current_sprite.name, "sign")
+            self.assertEqual((window.x(), window.y()), (0, -120))
+            now[0] = 1.1
+            window._tick()
+            self.assertEqual(window.current_sprite.name, "stand")
+            self.assertEqual((window.x(), window.y()), (44, -80))
+            window.close()
+
+    def test_reactions_interrupt_animation_then_the_idle_pose_restarts(self):
+        import inspect
+        self.assertIn("clock", inspect.signature(CompanionWindow).parameters)
+        with tempfile.TemporaryDirectory() as folder:
+            now = [0.0]
+            window = CompanionWindow(make_animated_pack(folder), InstanceSettings(x=300, y=400),
+                                     lambda: None, timer=False, clock=lambda: now[0])
+            window.show()
+            now[0] = 0.6
+            window._tick()
+            self.assertEqual(window.current_sprite.name, "sign")
+            QTest.mouseClick(window, Qt.MouseButton.LeftButton, pos=QPoint(128, 120))
+            self.assertEqual(window.engine.pose, "wink")
+            self.assertEqual(window.current_sprite.name, "wink")
+            now[0] = 2.2
+            window._tick()
+            self.assertEqual(window.current_sprite.name, "stand")
+            now[0] = 2.8
+            window._tick()
+            self.assertEqual(window.current_sprite.name, "sign")
+            QTest.mousePress(window, Qt.MouseButton.LeftButton, pos=QPoint(128, 120))
+            QTest.mouseMove(window, QPoint(158, 140), delay=1)
+            self.assertEqual(window.current_sprite.name, "dangle")
+            now[0] = 4.0
+            window._tick()
+            self.assertEqual(window.current_sprite.name, "dangle")
+            QTest.mouseRelease(window, Qt.MouseButton.LeftButton, pos=QPoint(158, 140))
+            self.assertEqual(window.current_sprite.name, "land")
+            window.close()
+
+    def test_motion_off_keeps_reactions_but_disables_frame_playback(self):
+        import inspect
+        self.assertIn("motion", inspect.signature(InstanceSettings).parameters)
+        self.assertIn("clock", inspect.signature(CompanionWindow).parameters)
+        with tempfile.TemporaryDirectory() as folder:
+            now = [0.0]
+            window = CompanionWindow(make_animated_pack(folder), InstanceSettings(x=300, y=400, motion=False),
+                                     lambda: None, timer=False, clock=lambda: now[0])
+            window.show()
+            now[0] = 0.6
+            window._tick()
+            self.assertEqual(window.current_sprite.name, "stand")
+            QTest.mouseClick(window, Qt.MouseButton.LeftButton, pos=QPoint(128, 120))
+            self.assertEqual(window.current_sprite.name, "wink")
             window.close()
 
 if __name__ == "__main__":

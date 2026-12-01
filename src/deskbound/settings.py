@@ -17,6 +17,7 @@ class InstanceSettings:
     click_through: bool = False
     frequency: float = 1.0
     pack: str = "example"
+    motion: bool = True
 
 
 def settings_path():
@@ -30,7 +31,7 @@ def _read_instance(item):
     result = InstanceSettings(**item)
     if any(v is not None and (type(v) is not int or abs(v) > 1_000_000) for v in (result.x, result.y)):
         raise ValueError("invalid position")
-    if any(type(v) is not bool for v in (result.visible, result.topmost, result.click_through)):
+    if any(type(v) is not bool for v in (result.visible, result.topmost, result.click_through, result.motion)):
         raise ValueError("invalid toggle")
     if any(type(v) not in (float, int) or not math.isfinite(v) for v in (result.scale, result.frequency)):
         raise ValueError("invalid numeric setting")
@@ -49,7 +50,14 @@ def load_settings(path):
         data = json.loads(path.read_text(encoding="utf-8"))
         if data.get("schema") != 1 or not isinstance(data.get("instances"), list) or not 1 <= len(data["instances"]) <= 20:
             raise ValueError("unsupported settings")
-        return [_read_instance(item) for item in data["instances"]]
+        instances = [_read_instance(item) for item in data["instances"]]
+        if "motion" in data:
+            motion = data["motion"]
+            if not isinstance(motion, list) or len(motion) != len(instances):
+                motion = [False] * len(instances)
+            for instance, enabled in zip(instances, motion):
+                instance.motion = enabled if type(enabled) is bool else False
+        return instances
     except (OSError, ValueError, TypeError, KeyError, AttributeError, json.JSONDecodeError):
         return [InstanceSettings()]
 
@@ -57,7 +65,14 @@ def load_settings(path):
 def save_settings(path, instances):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = json.dumps({"schema": 1, "instances": [asdict(i) for i in instances]}, indent=2) + "\n"
+    # Older v1 readers reject unknown instance fields but ignore extra root keys.
+    rows, motion = [], []
+    for instance in instances:
+        row = asdict(instance)
+        row.pop("motion")
+        rows.append(row)
+        motion.append(instance.motion)
+    payload = json.dumps({"schema": 1, "instances": rows, "motion": motion}, indent=2) + "\n"
     fd, temporary = tempfile.mkstemp(prefix=".deskbound-", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as output:
