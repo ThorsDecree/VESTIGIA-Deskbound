@@ -3,15 +3,17 @@ import sys
 import weakref
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QAction, QIcon, QPixmap
 from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox, QSystemTrayIcon
 
 from ..importing import import_pack_zip
 from ..packs import PackError, load_pack
 from ..resources import example_pack_path
-from ..settings import MAX_INSTANCES, InstanceSettings, load_settings, save_settings
+from ..scene import COUCH_HEIGHT, COUCH_SEATS, COUCH_WIDTH, couch_seats_in_bounds, near_couch, seat_anchor
+from ..settings import MAX_INSTANCES, CouchSettings, InstanceSettings, load_scene, save_settings
 from .composition import load_images
+from .couch import CouchWindow
 from .preview import PackPreview
 from .window import CompanionWindow
 
@@ -20,9 +22,10 @@ class DesktopController:
     def __init__(self, app, path, *, pack_override=None, use_tray=True, show_windows=True):
         self.app, self.path = app, path
         self.show_windows = show_windows
-        self.settings = load_settings(path)
+        self.settings, self.couch_settings = load_scene(path)
         if pack_override is not None:
             self.settings[0].pack = str(Path(pack_override).expanduser().resolve())
+        self.couch_window = None
         self.windows = []
         self._pack_generation = 0
         self.previews = set()
@@ -30,12 +33,24 @@ class DesktopController:
         self.tray = None
         self.menu = None
         self.character_menu = QMenu()
+        self.couch_menu = QMenu()
         for item in self.settings:
             self._create_window(item)
             window = self.windows[-1]
             if not window.temporary_fallback and item.wardrobe_pack != window.pack.id:
                 item.wardrobe_pack, item.wardrobe = None, {}
                 window.update()
+        if self.couch_settings is not None:
+            couch_bounds = QRect(self.couch_settings.x, self.couch_settings.y,
+                                 round(COUCH_WIDTH * self.couch_settings.scale),
+                                 round(COUCH_HEIGHT * self.couch_settings.scale))
+            if not any(screen.availableGeometry().intersects(couch_bounds)
+                       for screen in self.app.screens()):
+                self.couch_settings.x, self.couch_settings.y = self._default_couch_position()
+            self._create_couch_window()
+            for seat, index in self.couch_settings.seats.items():
+                self._place_seated(index, seat)
+            self._raise_companions()
         if use_tray:
             icon_path = self.windows[0].pack.sprite(self.windows[0].pack.fallback).path
             self.tray = QSystemTrayIcon(QIcon(QPixmap(str(icon_path))), self.app)
@@ -101,7 +116,7 @@ class DesktopController:
 
     def save(self):
         try:
-            save_settings(self.path, self.settings)
+            save_settings(self.path, self.settings, couch=self.couch_settings)
         except OSError as exc:
             print(f"Deskbound could not save settings: {exc}", file=sys.stderr)
             if self.tray is not None:
@@ -124,6 +139,10 @@ class DesktopController:
     def remove_instance(self, index):
         if len(self.windows) <= 1:
             return
+        if self.couch_settings is not None:
+            self.couch_settings.seats = {seat: (occupant - 1 if occupant > index else occupant)
+                                         for seat, occupant in self.couch_settings.seats.items()
+                                         if occupant != index}
         window = self.windows.pop(index)
         self.settings.pop(index)
         window.timer.stop()
@@ -135,9 +154,15 @@ class DesktopController:
         window, item = self.windows[index], self.settings[index]
         item.visible = not item.visible
         if item.visible and self.show_windows:
-            self._recover_if_offscreen(item)
+            seat = self._seat_for_index(index)
+            if seat is None:
+                self._recover_if_offscreen(item)
+            else:
+                item.x, item.y = seat_anchor(self.couch_settings, seat)
             window.show_pose(window.engine.pose)
             window.show()
+            if seat is not None:
+                self._raise_seated()
         else:
             window.hide()
         self.save()
@@ -161,7 +186,8 @@ class DesktopController:
         if not 0 <= frequency <= 4:
             return
         self.settings[index].frequency = frequency
-        self.windows[index].engine.set_frequency(frequency)
+        if not self.windows[index].seated:
+            self.windows[index].engine.set_frequency(frequency)
         self.save()
 
     def set_motion(self, index, enabled):
@@ -172,9 +198,14 @@ class DesktopController:
         self.save()
 
     def start_activity(self, index, activity_id):
+        was_seated = self._seat_for_index(index) is not None
+        if was_seated:
+            self.leave_couch(index, save=False)
         window = self.windows[index]
         window.engine.start_activity(activity_id)
         window.show_pose(window.engine.pose)
+        if was_seated:
+            self.save()
 
     def stop_activity(self, index):
         window = self.windows[index]
@@ -210,8 +241,13 @@ class DesktopController:
         if item.wardrobe_pack != pack.id:
             item.wardrobe_pack, item.wardrobe = None, {}
         self.windows[index] = replacement
+        seat = self._seat_for_index(index)
+        if seat is not None:
+            self._place_seated(index, seat)
         if item.visible and self.show_windows:
             replacement.show()
+            if seat is not None:
+                self._raise_seated()
         previous.timer.stop()
         previous.hide()
         previous.deleteLater()
@@ -297,6 +333,7 @@ class DesktopController:
         self.save()
 
     def reset_position(self, index):
+        self.leave_couch(index, save=False)
         item = self.settings[index]
         item.x, item.y = self._default_anchor()
         self.windows[index].show_pose(self.windows[index].engine.pose)
@@ -307,6 +344,131 @@ class DesktopController:
             for index, item in enumerate(self.settings):
                 if not item.visible:
                     self.toggle_visibility(index)
+
+    def _default_couch_position(self):
+        screen = self.app.primaryScreen()
+        if screen is None:
+            return (100, 100)
+        bounds = screen.availableGeometry()
+        return (max(bounds.left(), bounds.right() - COUCH_WIDTH - 40),
+                max(bounds.top(), bounds.bottom() - COUCH_HEIGHT - 40))
+
+    def _create_couch_window(self):
+        self.couch_window = CouchWindow(self.couch_settings)
+        self.couch_window.move_requested.connect(lambda x, y: self.move_couch(x, y, save=False))
+        self.couch_window.move_finished.connect(self.save)
+        self.couch_window.context_requested.connect(self._open_couch_menu)
+        if self.show_windows:
+            self.couch_window.show()
+
+    def _raise_companions(self):
+        if self.show_windows:
+            for window, item in zip(self.windows, self.settings):
+                if item.visible and item.topmost and not window.seated:
+                    window.raise_()
+        self._raise_seated()
+
+    def _raise_seated(self):
+        if self.show_windows and self.couch_settings is not None:
+            # The perch belongs behind the two cushions, regardless of the
+            # order in which companions were added to the scene.
+            for seat in ("perch", "left", "right"):
+                index = self.couch_settings.seats.get(seat)
+                if index is not None and self.settings[index].visible:
+                    self.windows[index].raise_()
+
+    def add_couch(self):
+        if self.couch_settings is not None:
+            return
+        x, y = self._default_couch_position()
+        self.couch_settings = CouchSettings(x, y)
+        self._create_couch_window()
+        self._raise_companions()
+        self.save()
+
+    def _seat_for_index(self, index):
+        if self.couch_settings is None:
+            return None
+        return next((seat for seat, occupant in self.couch_settings.seats.items() if occupant == index), None)
+
+    def _place_seated(self, index, seat):
+        window, item = self.windows[index], self.settings[index]
+        item.x, item.y = seat_anchor(self.couch_settings, seat)
+        pose = window.pack.seating.get(COUCH_SEATS[seat].kind, window.pack.fallback)
+        window.set_seated_pose(pose)
+
+    def seat_character(self, index, seat):
+        if (self.couch_settings is None or seat not in COUCH_SEATS or not 0 <= index < len(self.windows) or
+                seat in self.couch_settings.seats or self._seat_for_index(index) is not None):
+            return False
+        item = self.settings[index]
+        if not near_couch(self.couch_settings, item.x, item.y):
+            return False
+        self.couch_settings.seats[seat] = index
+        self._place_seated(index, seat)
+        self._raise_seated()
+        self.save()
+        return True
+
+    def leave_couch(self, index, *, save=True):
+        seat = self._seat_for_index(index)
+        if seat is None:
+            return
+        del self.couch_settings.seats[seat]
+        self.windows[index].set_seated_pose(None)
+        if save:
+            self.save()
+
+    def move_couch(self, x, y, *, save=True):
+        if (self.couch_settings is None or any(type(v) is not int or abs(v) > 1_000_000 for v in (x, y))):
+            return
+        if not couch_seats_in_bounds(CouchSettings(x, y, self.couch_settings.scale)):
+            return
+        self.couch_settings.x, self.couch_settings.y = x, y
+        self.couch_window.update_geometry()
+        for seat, index in self.couch_settings.seats.items():
+            item, window = self.settings[index], self.windows[index]
+            item.x, item.y = seat_anchor(self.couch_settings, seat)
+            window.show_pose(window.engine.pose)
+        self._raise_seated()
+        if save:
+            self.save()
+
+    def set_couch_scale(self, scale):
+        if self.couch_settings is None or type(scale) not in (int, float) or not .5 <= scale <= 2:
+            return
+        if not couch_seats_in_bounds(CouchSettings(self.couch_settings.x, self.couch_settings.y, scale)):
+            return
+        self.couch_settings.scale = scale
+        self.move_couch(self.couch_settings.x, self.couch_settings.y)
+
+    def remove_couch(self):
+        if self.couch_settings is None:
+            return
+        for index in tuple(self.couch_settings.seats.values()):
+            self.windows[index].set_seated_pose(None)
+        self.couch_settings = None
+        self.couch_window.hide()
+        self.couch_window.deleteLater()
+        self.couch_window = None
+        self.couch_menu.hide()
+        self.save()
+
+    def _populate_couch_menu(self, menu):
+        scales = menu.addMenu("Scale couch")
+        for label, value in (("50%", .5), ("75%", .75), ("100%", 1.0), ("125%", 1.25),
+                             ("150%", 1.5), ("200%", 2.0)):
+            self._action(scales, label, lambda checked=False, v=value: self.set_couch_scale(v),
+                         checked=self.couch_settings.scale == value)
+        self._action(menu, "Remove couch", lambda: self.remove_couch())
+
+    def _open_couch_menu(self, position):
+        if self.couch_settings is None:
+            return
+        self.couch_menu.hide()
+        self._clear_menu(self.couch_menu)
+        self._populate_couch_menu(self.couch_menu)
+        self.couch_menu.popup(position)
 
     @staticmethod
     def _action(menu, label, callback, *, checked=None):
@@ -327,6 +489,14 @@ class DesktopController:
                 self._open_context_menu(current, position)
 
         window.context_requested.connect(open_menu)
+
+        def detach():
+            current = reference()
+            index = self._instance_index(current.settings) if current is not None else None
+            if index is not None:
+                self.leave_couch(index, save=False)
+
+        window.drag_started.connect(detach)
 
     def _open_context_menu(self, window, position):
         if window not in self.windows or window.settings.click_through:
@@ -371,6 +541,20 @@ class DesktopController:
         self._action(sub, "Use character pack from ZIP…", for_window(self.choose_zip_pack))
         self._action(sub, "Use Pip (example)", for_window(self.set_pack, "example"))
         self._action(sub, "Preview this pack…", for_window(self.preview_instance))
+        index = self._instance_index(item)
+        if self.couch_settings is not None and index is not None:
+            if self._seat_for_index(index) is not None:
+                self._action(sub, "Stand up", for_window(self.leave_couch))
+            else:
+                seats = sub.addMenu("Sit or perch")
+                nearby = near_couch(self.couch_settings, item.x, item.y)
+                if not nearby:
+                    self._action(seats, "Move closer to the couch", lambda: None).setEnabled(False)
+                for seat_id, spot in COUCH_SEATS.items():
+                    suffix = " (occupied)" if seat_id in self.couch_settings.seats else (
+                        " (standing art)" if spot.kind not in window.pack.seating else "")
+                    self._action(seats, spot.label + suffix, for_window(self.seat_character, seat_id)).setEnabled(
+                        nearby and seat_id not in self.couch_settings.seats)
         if window.pack.wardrobe and not window.temporary_fallback:
             wardrobe = sub.addMenu("Wardrobe")
             selected = item.wardrobe if item.wardrobe_pack == window.pack.id else {}
@@ -401,6 +585,10 @@ class DesktopController:
         self._action(self.menu, "Add companion", lambda: self.add_instance()).setEnabled(len(self.windows) < MAX_INSTANCES)
         self._action(self.menu, "Add companion from ZIP…", lambda: self.choose_zip_for_new_companion()).setEnabled(len(self.windows) < MAX_INSTANCES)
         self._action(self.menu, "Open pack in mirror…", lambda: self.choose_preview_pack())
+        if self.couch_settings is None:
+            self._action(self.menu, "Add couch", lambda: self.add_couch())
+        else:
+            self._populate_couch_menu(self.menu.addMenu("Couch"))
         all_scales = self.menu.addMenu("Scale all")
         for label, value in (("50%", .5), ("75%", .75), ("100%", 1.0), ("125%", 1.25), ("150%", 1.5), ("200%", 2.0)):
             self._action(all_scales, label, lambda checked=False, v=value: self.set_scale_all(v),
@@ -414,6 +602,9 @@ class DesktopController:
     def shutdown(self):
         self.save()
         self.character_menu.hide()
+        self.couch_menu.hide()
+        if self.couch_window is not None:
+            self.couch_window.hide()
         for preview in tuple(self.previews):
             preview.close()
         self.previews.clear()

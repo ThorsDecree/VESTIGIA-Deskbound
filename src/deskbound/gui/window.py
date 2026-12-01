@@ -12,6 +12,7 @@ from .composition import draw_composition, load_images
 
 class CompanionWindow(QWidget):
     context_requested = Signal(QPoint)
+    drag_started = Signal()
 
     def __init__(self, pack, settings, on_changed, *, timer=True, clock=time.monotonic, images=None):
         super().__init__()
@@ -21,6 +22,8 @@ class CompanionWindow(QWidget):
         self._images = load_images(pack) if images is None else images
         self._press_pos = self._press_anchor = None
         self._dragging = False
+        self._flags_after_drag = False
+        self._seat_pose = None
         self.current_sprite = pack.sprite(pack.fallback)
         self._pose = None
         self._pose_since = self.engine.clock()
@@ -36,7 +39,7 @@ class CompanionWindow(QWidget):
 
     def _apply_flags(self, *, show=True):
         flags = Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool | Qt.WindowType.WindowDoesNotAcceptFocus
-        if self.settings.topmost:
+        if self.settings.topmost or self.seated:
             flags |= Qt.WindowType.WindowStaysOnTopHint
         if self.settings.click_through:
             flags |= Qt.WindowType.WindowTransparentForInput
@@ -49,8 +52,35 @@ class CompanionWindow(QWidget):
         self._apply_flags()
         self.show_pose(self.engine.pose)
 
+    @property
+    def seated(self):
+        return self._seat_pose is not None
+
+    def set_seated_pose(self, pose):
+        was_topmost = self.settings.topmost or self.seated
+        self._seat_pose = pose
+        if pose is not None:
+            self.engine.stop_activity()
+            self.engine.override = self.engine.override_until = None
+            self.engine.set_frequency(0)
+        else:
+            self.engine.set_frequency(self.settings.frequency)
+        if was_topmost != (self.settings.topmost or self.seated):
+            # Recreating a native window in the middle of a drag can lose its
+            # mouse capture, so restore its regular band after the release.
+            if self._dragging:
+                self._flags_after_drag = True
+            else:
+                self._apply_flags()
+        self.show_pose(self.engine.pose)
+
+    def _display_pose(self, name):
+        if self._seat_pose is not None and self.engine.override is None:
+            return self._seat_pose
+        return name
+
     def show_pose(self, name):
-        pose = self.pack.sprite(name).name
+        pose = self.pack.sprite(self._display_pose(name)).name
         now = self.engine.clock()
         if pose != self._pose:
             self._pose = pose
@@ -67,7 +97,7 @@ class CompanionWindow(QWidget):
         self.update()
 
     def _tick(self):
-        pose = self.pack.sprite(self.engine.update()).name
+        pose = self.pack.sprite(self._display_pose(self.engine.update())).name
         if pose != self._pose:
             self.show_pose(pose)
             return
@@ -109,6 +139,7 @@ class CompanionWindow(QWidget):
         offset = event.globalPosition().toPoint() - self._press_pos
         if not self._dragging and offset.manhattanLength() >= QApplication.startDragDistance():
             self._dragging = True
+            self.drag_started.emit()
             self.engine.handle("drag_start")
         if self._dragging:
             anchor = self._press_anchor + offset
@@ -121,6 +152,9 @@ class CompanionWindow(QWidget):
             self.engine.handle("drag_end" if self._dragging else "click")
             self._press_pos = self._press_anchor = None
             self._dragging = False
+            if self._flags_after_drag:
+                self._flags_after_drag = False
+                self._apply_flags()
             self.show_pose(self.engine.pose)
             self.on_changed()
             event.accept()

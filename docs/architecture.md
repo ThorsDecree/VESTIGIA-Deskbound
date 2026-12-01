@@ -19,6 +19,9 @@ desktop-activity monitoring.
   release returns through a landing reaction before the activity resumes.
 - `geometry.py` maps an invariant registration anchor to the top left of any
   pose, accounting for the asset's origin and instance scale.
+- `scene.py` defines the built-in couch's named anchors and proximity geometry;
+  `gui/couch.py` draws and drags its independent translucent window. This is
+  one built-in prop, not a generic environment-pack loader.
 - `settings.py` stores individual companion state via an atomic local JSON
   replacement. Corrupt settings fall back to a single default instance.
 - `gui/window.py` is the candidate PySide6 renderer and pointer/window adapter.
@@ -90,6 +93,25 @@ a later larger-scene save, it first preserves the old backup as a uniquely named
 reader repairs damaged optional fields. Close all
 running versions and copy the desired backup over `settings.json` to recover.
 
+The first couch is saved as an optional root-level extension. A single settings
+read validates the companions and their seats from one snapshot; seat records
+include the instance index and pack reference, and invalid associations are
+ignored. A couch save also updates `settings.json.couch-scene-backup`, which
+pre-couch builds do not overwrite. If the primary and couch snapshot differ
+before a later couch save, the old couch snapshot is retained as a recovery
+copy. Concurrent Deskbound processes do not coordinate their writes, so close
+all running versions before restoring a backup or switching builds.
+
+The couch has two cushion anchors and one back-perch anchor. Moving or scaling
+it moves assigned companions without changing their individual scale. While
+seated, a companion uses an optional pack pose or its fallback, ambient
+activity is paused, and the window temporarily joins the couch's topmost band.
+On standing it resumes its own saved frequency and topmost choice. Click and
+hover reactions can briefly replace the seated image; dragging or starting a
+manual activity detaches the companion. The couch is drawn behind whole
+companion windows, with the perch behind the cushions; split foreground
+occlusion and generic prop packs are future work.
+
 ## Coordinates
 
 Each sprite defines an integer `(origin_x, origin_y)` in its own source pixel
@@ -107,5 +129,5 @@ The behavioral engine has no Qt imports. Later named slots, pose-dependent
 attachment points and rig profiles can be added as pack contracts without
 assuming shared anatomy. A narrowly scoped Windows adapter may be introduced
 if observed hit testing or focus behavior demands it. Reusable wardrobe packs,
-external events, weather and furniture are absent. The single
+external events, weather and general environment packs are absent. The single
 companion remains useful without future modules.

@@ -53,6 +53,7 @@ does not automatically assess or record the result.
 | Character menu | Right-click each of two companions and change a setting; confirm it affects only the selected one. Enable click-through and recover it from the tray. | **Not run** |
 | ZIP import | Add a companion from a ZIP in the tray, then import a different ZIP for one existing companion. Check restart, rejection of an invalid ZIP, and that existing packs remain unchanged. | **Not run** |
 | Scale all | Hide one companion, use the tray's Scale all selector, and restore it; confirm all selected sizes persist through restart and anchors stay put. | **Not run** |
+| Couch | Add the couch; seat a nearby companion and perch another. Drag and scale the couch, restart, and drag one companion away. Check right-click controls, topmost on/off, focus, transparent areas, and partially offscreen recovery. | **Not run** |
 | Larger scene | Back up settings, add more than 20 companions, restart and verify all return. Measure memory and responsiveness with the intended mix of packs. | **Not run** |
 | DPI | Repeat at 100%, 125%, 150%, 200% where available; check edges, pointer alignment and position after restart. | **Not run** |
 | Multiple displays | Drag between different-scale monitors, restart, disconnect the saved monitor, and confirm recovery/reset. | **Not run** |
