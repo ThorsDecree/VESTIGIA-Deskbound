@@ -7,11 +7,10 @@ frog or bubbles independently.
 
 ## Try the pack
 
-Unzip the pack, start Deskbound, and choose the unpacked `bubbles-draft` folder
-from a companion's tray menu using **Choose character pack…**. Select the folder
-containing `manifest.json`, not its `sprites` subfolder. ZIP import itself is
-not implemented. The portable Deskbound build contains Pip; this is a separate
-pack.
+Start Deskbound and choose **Add companion from ZIP…** in the tray, or use
+**Use character pack from ZIP…** for an existing companion. You can also
+unzip the pack and select the `bubbles-draft` folder containing `manifest.json`.
+The portable Deskbound build contains Pip; this is a separate pack.
 
 From a source checkout, run `python -m deskbound --pack packs/bubbles-draft`, or
 add `--preview` to inspect the sprites in a normal window. Quick repeated

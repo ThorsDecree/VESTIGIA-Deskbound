@@ -16,6 +16,21 @@ art and content authorship and license terms explicitly. Optional
 `compatibility` currently accepts only the engine and rig identifiers above.
 `dependencies` defaults to `[]`.
 
+To distribute a single character as a ZIP, place `manifest.json` and its assets
+at the ZIP root or inside one top-level pack folder. The tray can add a new
+companion from the ZIP, and a companion's menu can import a ZIP for that
+specific companion. The original ZIP is not modified; each import is installed
+in a new folder under the local Deskbound settings directory.
+
+The importer accepts ordinary stored or deflated ZIPs up to 64 MiB, with at
+most 256 entries and 48 MiB of uncompressed data. ZIP64, encryption, links,
+special files, path traversal, duplicate or case-colliding names, and Windows
+reserved names are rejected. PNGs are limited to 8 MiB, the manifest to
+128,000 bytes, and each other document to 1 MiB. Files inside the pack must be
+PNG, JSON, Markdown, text, or a conventional extensionless license/readme or
+checksum file. Common macOS metadata is ignored. Declared images are decoded
+before activation; an invalid import does not replace a running companion.
+
 Each entry under `sprites` has a contained relative `.png` `file` and an
 `origin: [x, y]`. Origins locate one shared registration point inside the
 character's world, so files may have different dimensions and origins. An

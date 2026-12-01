@@ -10,11 +10,10 @@ the loop on or off.
 
 ## Try the pack
 
-Unzip the pack, start Deskbound, and choose the unpacked `anima-draft` folder
-from a companion's tray menu via **Choose character pack…**. Select the folder
-that contains `manifest.json`, not its `sprites` subfolder. ZIP import itself
-is not implemented. The portable Deskbound build contains Pip; this draft is
-a separate pack.
+Start Deskbound and choose **Add companion from ZIP…** in the tray, or use
+**Use character pack from ZIP…** for an existing companion. You can also
+unzip the pack and select the `anima-draft` folder containing `manifest.json`.
+The portable Deskbound build contains Pip; this draft is a separate pack.
 
 From a source checkout, use `python -m deskbound --pack packs/anima-draft`, or
 add `--preview` to inspect its sprites in a regular window.

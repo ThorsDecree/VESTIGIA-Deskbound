@@ -7,9 +7,11 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QAction, QIcon, QPixmap
 from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox, QSystemTrayIcon
 
+from ..importing import import_pack_zip
 from ..packs import PackError, load_pack
 from ..resources import example_pack_path
 from ..settings import MAX_INSTANCES, InstanceSettings, load_settings, save_settings
+from .composition import load_images
 from .preview import PackPreview
 from .window import CompanionWindow
 
@@ -60,7 +62,7 @@ class DesktopController:
         ):
             item.x, item.y = self._default_anchor()
 
-    def _create_window(self, item):
+    def _create_window(self, item, *, allow_fallback=True):
         self._recover_if_offscreen(item)
         try:
             # Reuse the most recently loaded copy of the same pack. The images
@@ -77,7 +79,7 @@ class DesktopController:
                 window = CompanionWindow(peer.pack, item, self.save, images=peer._images)
                 window._pack_generation = peer._pack_generation
         except PackError as exc:
-            if item.pack == "example":
+            if item.pack == "example" or not allow_fallback:
                 raise
             warning = f"Cannot load {item.pack}: {exc}; showing the example pack for now."
             print(warning, file=sys.stderr)
@@ -105,14 +107,15 @@ class DesktopController:
             if self.tray is not None:
                 self.tray.showMessage("Deskbound", "Could not save settings; check your settings folder.")
 
-    def add_instance(self):
+    def add_instance(self, *, pack_path=None):
         if len(self.settings) >= MAX_INSTANCES:
             return
         x, y = self._default_anchor(offset=35 * (len(self.settings) % 6))
-        item = InstanceSettings(x=x, y=y, pack=self.settings[0].pack)
+        choice = self.settings[0].pack if pack_path is None else str(Path(pack_path).expanduser().resolve())
+        item = InstanceSettings(x=x, y=y, pack=choice)
         self.settings.append(item)
         try:
-            self._create_window(item)
+            self._create_window(item, allow_fallback=pack_path is None)
         except Exception:
             self.settings.pop()
             raise
@@ -227,6 +230,36 @@ class DesktopController:
         except PackError as exc:
             QMessageBox.warning(None, "Cannot load character pack", str(exc))
 
+    def _import_zip(self, filename):
+        # Decode all declared images before installing or changing a window.
+        return import_pack_zip(filename, Path(self.path).parent / "packs", validate=load_images)
+
+    def choose_zip_pack(self, index):
+        item = self.settings[index]
+        filename, _ = QFileDialog.getOpenFileName(None, "Choose a character pack ZIP", "", "ZIP archives (*.zip)")
+        if not filename:
+            return
+        index = self._instance_index(item)
+        if index is None:
+            return
+        try:
+            installed = self._import_zip(filename)
+            self.set_pack(index, installed)
+        except PackError as exc:
+            QMessageBox.warning(None, "Cannot import character pack", str(exc))
+
+    def choose_zip_for_new_companion(self):
+        if len(self.windows) >= MAX_INSTANCES:
+            return
+        filename, _ = QFileDialog.getOpenFileName(None, "Choose a character pack ZIP", "", "ZIP archives (*.zip)")
+        if not filename or len(self.windows) >= MAX_INSTANCES:
+            return
+        try:
+            installed = self._import_zip(filename)
+            self.add_instance(pack_path=installed)
+        except PackError as exc:
+            QMessageBox.warning(None, "Cannot import character pack", str(exc))
+
     def _show_preview(self, pack, *, choices=None, images=None):
         preview = PackPreview(pack, initial_choices=choices, images=images)
         preview.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
@@ -335,6 +368,7 @@ class DesktopController:
         self._action(sub, "Animate frames", lambda checked=False: for_window(self.set_motion, checked)(), checked=item.motion)
         self._action(sub, "Reset position", for_window(self.reset_position))
         self._action(sub, "Choose character pack…", for_window(self.choose_pack))
+        self._action(sub, "Use character pack from ZIP…", for_window(self.choose_zip_pack))
         self._action(sub, "Use Pip (example)", for_window(self.set_pack, "example"))
         self._action(sub, "Preview this pack…", for_window(self.preview_instance))
         if window.pack.wardrobe and not window.temporary_fallback:
@@ -365,6 +399,7 @@ class DesktopController:
     def _rebuild_menu(self):
         self._clear_menu(self.menu)
         self._action(self.menu, "Add companion", lambda: self.add_instance()).setEnabled(len(self.windows) < MAX_INSTANCES)
+        self._action(self.menu, "Add companion from ZIP…", lambda: self.choose_zip_for_new_companion()).setEnabled(len(self.windows) < MAX_INSTANCES)
         self._action(self.menu, "Open pack in mirror…", lambda: self.choose_preview_pack())
         all_scales = self.menu.addMenu("Scale all")
         for label, value in (("50%", .5), ("75%", .75), ("100%", 1.0), ("125%", 1.25), ("150%", 1.5), ("200%", 2.0)):

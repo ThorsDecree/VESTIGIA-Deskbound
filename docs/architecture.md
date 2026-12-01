@@ -8,6 +8,11 @@ desktop-activity monitoring.
 ## Candidate implementation
 
 - `packs.py` loads bounded declarative character data and validates references.
+- `importing.py` installs one character ZIP into a new local pack directory.
+  It bounds the archive, central directory, entry count, and extracted data;
+  rejects unsafe paths, links, collisions, encryption and unsupported files;
+  and runs the existing pack validator. The GUI also decodes declared PNGs
+  before using an imported pack. Failed imports leave the active scene alone.
 - `behavior.py` resolves a persistent default pose, optional ambient activity,
   manually selected activity, and a higher-priority temporary reaction using an injectable monotonic clock
   and random generator. A reaction pauses the activity's remaining duration;
@@ -101,6 +106,6 @@ Here `scale` is the user's scale divided by the pack's optional `pixel_ratio`.
 The behavioral engine has no Qt imports. Later named slots, pose-dependent
 attachment points and rig profiles can be added as pack contracts without
 assuming shared anatomy. A narrowly scoped Windows adapter may be introduced
-if observed hit testing or focus behavior demands it. ZIP pack imports,
-reusable wardrobe packs, external events, weather and furniture are absent. The single
+if observed hit testing or focus behavior demands it. Reusable wardrobe packs,
+external events, weather and furniture are absent. The single
 companion remains useful without future modules.

@@ -45,6 +45,12 @@ until those checks pass.
 4. Poke Pip, or drag her by an opaque part. A sequence of quick pokes escalates
    the expression. Dragging interrupts and later resumes a running idle.
 
+To bring in a ZIP, choose **Add companion from ZIP…** in the tray. To use it
+for an existing companion instead, right-click that companion (or open its tray
+submenu) and choose **Use character pack from ZIP…**. Deskbound checks the pack
+and its images before changing the scene. ZIPs may contain the pack at their
+root or inside one top-level folder.
+
 The app itself runs offline once installed. Settings are stored under
 `%LOCALAPPDATA%\VESTIGIA\Deskbound\settings.json` (other platforms use the
 appropriate configuration directory). Per-instance anchors and settings are
@@ -75,14 +81,21 @@ tray to choose an unpacked folder, or **Preview this pack…** from a companion'
 submenu. The mirror combines wardrobe choices with individual pose and
 animation frames and lists missing mappings; its choices do not alter the
 companion or the pack. Reopen a pack after editing its files to reload them.
-Each companion's tray menu can choose an unpacked pack independently. ZIP
-import is not implemented.
+Each companion's tray menu can also choose an unpacked pack independently.
+
+Imported packs are copied to `%LOCALAPPDATA%\VESTIGIA\Deskbound\packs\`
+(beside the settings folder on other platforms). The original ZIP is left
+alone. Each import creates a separate folder, so importing a new version does
+not overwrite an earlier one. Removing a companion does not delete its pack.
+The importer accepts standard stored or deflated ZIPs with one character
+pack, bounded PNG/JSON files and optional text/Markdown documentation; see
+the [pack specification](docs/pack-format.md) for limits and rejected entries.
 
 To try a draft pack from a source checkout, select its folder under `packs/`
 in a companion's tray menu, or run, for example,
 `python -m deskbound --pack packs/liora-draft`. The portable Windows build
-contains Pip; copy or download resident packs separately and select their
-unpacked folders.
+contains Pip; obtain resident packs separately and import their ZIPs or select
+their unpacked folders.
 
 ## Windows build
 
