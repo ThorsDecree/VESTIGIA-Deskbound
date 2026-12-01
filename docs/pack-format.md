@@ -68,6 +68,31 @@ playback while retaining still-pose reactions. Ambient idle activities have a
 separate control. Older v1 clients ignore this optional field and display the
 ordinary static sprites; existing packs without it continue to load as before.
 
+## Optional couch poses
+
+To let a companion use authored couch artwork, add a root-level `seating`
+object to the character manifest. Each value names an existing sprite; either
+entry may be omitted:
+
+```json
+"seating": {"sit": "couch_sit", "perch": "couch_perch"}
+```
+
+`sit` is used for either cushion, and `perch` for the back of the couch. Set
+each sitting sprite's `origin` to the point that should meet its assigned
+seat anchor, in source pixels. Animated pose frames may have their own origins;
+wardrobe layers need matching frame mappings as usual. The built-in couch
+currently places the whole character above the furniture; there is no separate
+foreground arm or cushion layer. The pack can use an existing sprite or loop
+for a pose, but the app does not invent a seated image.
+
+If a pack omits a pose, the corresponding menu choice says **standing art** and
+uses the fallback sprite. While seated, ambient activity pauses and starting a
+manual activity stands the companion. Click and hover reactions can briefly
+display their normal reaction sprites before returning to the couch pose.
+Older clients ignore this optional field, and packs with no `seating` field
+continue to load unchanged.
+
 `behavior` contains a nonempty ordered `click` list (each rapid click moves to
 the next item, staying on the last), `drag`, `drop`, optional `hover`, and an
 optional `idle` list of `{sprite, weight, duration}`. `idle_after` and
@@ -168,9 +193,8 @@ The loader caps JSON at 128 KB, individual encoded PNGs at 8 MiB and 2048 ×
 pixels. It checks signatures and dimensions before Qt decodes images, verifies
 that files resolve within the pack, rejects symlinked assets, duplicate JSON
 keys and invalid references, and limits the image decoder's allocation. This
-does not make arbitrary third-party content risk-free; v1 has no archive
-extraction or downloader. A future importer must also protect against ZIP
-traversal, symlinks, duplicate names, bombs and partial installation.
+does not make arbitrary third-party content risk-free. ZIP importing is bounded
+as described above; the app has no downloader.
 
 Future separate wardrobe, behavior and environment pack schemas need their own
 versioning, dependency resolution, compatibility rules, author/license fields,

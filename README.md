@@ -51,6 +51,24 @@ submenu) and choose **Use character pack from ZIP…**. Deskbound checks the pac
 and its images before changing the scene. ZIPs may contain the pack at their
 root or inside one top-level folder.
 
+### A couch for the crew
+
+Choose **Add couch** from the tray for a simple built-in placeholder couch.
+Drag the couch to move it, and right-click it or use the tray's **Couch** menu
+to change its size or remove it. A nearby companion's right-click or tray menu
+offers **Sit or perch**: two cushions and a spot on the back are available.
+Each spot holds one companion. Moving or scaling the couch moves its occupants
+with it. Choose **Stand up**, drag a companion away, or remove the couch to
+release them. The couch and occupied spots are saved for the next launch.
+
+Packs may supply their own sitting and perching sprites, described in the
+[pack specification](docs/pack-format.md#optional-couch-poses). Existing packs
+still work: a spot marked **standing art** uses the pack's fallback pose until
+matching art is added. Click and hover reactions may briefly show their usual
+standing artwork. Sitting pauses ambient activity; manually starting another
+activity makes that companion stand. Occupants are temporarily kept in the
+couch's always-on-top layer, and return to their own saved setting on standing.
+
 The app itself runs offline once installed. Settings are stored under
 `%LOCALAPPDATA%\VESTIGIA\Deskbound\settings.json` (other platforms use the
 appropriate configuration directory). Per-instance anchors and settings are
@@ -63,7 +81,7 @@ loaded pack share decoded artwork. Explicitly selecting a pack reloads its files
 for that companion; separate pack loads use additional memory. A scene with 50
 or more distinct high-resolution packs has not yet been stress-tested on Windows.
 
-When a scene has more than 20 companions, Deskbound also saves
+When a scene has more than 20 companions or has a couch, Deskbound also saves
 `settings.json.full-scene-backup` in the same settings folder. An older build
 normally sees only the first 20, and saving there removes the rest from its
 settings file. An exceptionally large file can exceed an older build's size
@@ -71,7 +89,12 @@ limit and make it start with a default companion instead. To restore a larger
 scene, close every Deskbound version and copy the backup over `settings.json`.
 If the primary file diverged from its backup before a larger-scene save, the
 previous backup is preserved as `settings.json.recovery-*.json`; choose the
-desired copy before replacing the settings file.
+desired copy before replacing the settings file. Couch scenes also have a
+separate `settings.json.couch-scene-backup`: older builds can overwrite the
+other backup, but do not write this one. To recover a couch scene after using
+an older build, close every Deskbound version and copy the desired couch backup
+or recovery file over `settings.json`. The couch backup is a snapshot from the
+last save *with* a couch and is not cleared when the couch is removed.
 
 For a different **unpacked** local pack, run
 `python -m deskbound --pack C:\path\to\pack`. Preview the default or another

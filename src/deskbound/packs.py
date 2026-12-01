@@ -1,5 +1,5 @@
 """Declarative, locally loaded character packs with bounded PNG assets."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
@@ -61,6 +61,7 @@ class Pack:
     pixel_ratio: float
     animations: dict[str, tuple[tuple[str, float], ...]]
     wardrobe: dict[str, WardrobeSlot]
+    seating: dict[str, str] = field(default_factory=dict)
 
     def sprite(self, name):
         return self.sprites.get(name, self.sprites[self.fallback])
@@ -271,7 +272,11 @@ def load_pack(directory):
                         raise PackError("wardrobe frame must fit within its base canvas")
                 options[option_id] = WardrobeOption(option_label, dict(frames))
             wardrobe[slot_id] = WardrobeSlot(label, slot["layer"], options)
-        return Pack(pack_id, version, name, author, license_id, rig, fallback, sprites, spec, root, pixel_ratio, animations, wardrobe)
+        seating = data.get("seating", {})
+        if (not isinstance(seating, dict) or any(key not in ("sit", "perch") for key in seating) or
+                any(not isinstance(value, str) or value not in sprites for value in seating.values())):
+            raise PackError("invalid seating poses")
+        return Pack(pack_id, version, name, author, license_id, rig, fallback, sprites, spec, root, pixel_ratio, animations, wardrobe, dict(seating))
     except PackError:
         raise
     except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError) as exc:

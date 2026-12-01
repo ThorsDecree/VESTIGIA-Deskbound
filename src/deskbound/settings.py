@@ -7,6 +7,8 @@ import re
 from pathlib import Path
 import tempfile
 
+from .scene import COUCH_SEATS, couch_seats_in_bounds
+
 # Covers 64 instances with 1,024-character Unicode paths and 16 wardrobe
 # choices each, including JSON's worst-case escaped Unicode representation.
 MAX_SETTINGS_BYTES = 1_400_000
@@ -27,6 +29,14 @@ class InstanceSettings:
     motion: bool = True
     wardrobe_pack: str | None = None
     wardrobe: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(eq=True)
+class CouchSettings:
+    x: int
+    y: int
+    scale: float = 1.0
+    seats: dict[str, int] = field(default_factory=dict)
 
 
 def settings_path():
@@ -84,25 +94,75 @@ def _read_group(data, *, minimum, maximum):
     return instances
 
 
-def load_settings(path):
+def _read_data(path):
+    path = Path(path)
+    if path.stat().st_size > MAX_SETTINGS_BYTES:
+        raise ValueError("settings too large")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _read_instances(data):
+    if data.get("schema") != 1:
+        raise ValueError("unsupported settings")
+    instances = _read_group(data, minimum=1, maximum=LEGACY_INSTANCE_LIMIT)
+    overflow = data.get("overflow")
+    if isinstance(overflow, dict):
+        try:
+            instances.extend(_read_group(overflow, minimum=0, maximum=MAX_INSTANCES - len(instances)))
+        except (ValueError, TypeError, KeyError, AttributeError):
+            # Keep the legacy portion usable; a large-scene backup is retained.
+            pass
+    return instances
+
+
+def _read_couch(data, instances):
     try:
-        path = Path(path)
-        if path.stat().st_size > MAX_SETTINGS_BYTES:
-            raise ValueError("settings too large")
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if data.get("schema") != 1:
-            raise ValueError("unsupported settings")
-        instances = _read_group(data, minimum=1, maximum=LEGACY_INSTANCE_LIMIT)
-        overflow = data.get("overflow")
-        if isinstance(overflow, dict):
-            try:
-                instances.extend(_read_group(overflow, minimum=0, maximum=MAX_INSTANCES - len(instances)))
-            except (ValueError, TypeError, KeyError, AttributeError):
-                # Keep the legacy portion usable; a large-scene backup is retained.
-                pass
-        return instances
+        if data.get("schema") != 1 or not isinstance(data.get("couch"), dict):
+            return None
+        raw = data["couch"]
+        x, y, scale = raw.get("x"), raw.get("y"), raw.get("scale")
+        if (any(type(v) is not int or abs(v) > 1_000_000 for v in (x, y)) or
+                type(scale) not in (int, float) or not .5 <= scale <= 2 or not math.isfinite(scale)):
+            return None
+        if not couch_seats_in_bounds(CouchSettings(x, y, scale)):
+            return None
+        saved = raw.get("seats", {})
+        if not isinstance(saved, dict):
+            return CouchSettings(x, y, scale)
+        candidates = {}
+        for seat, entry in saved.items():
+            if seat not in COUCH_SEATS or not isinstance(entry, dict) or set(entry) != {"index", "pack"}:
+                continue
+            index = entry["index"]
+            if (type(index) is int and 0 <= index < len(instances) and
+                    isinstance(entry["pack"], str) and instances[index].pack == entry["pack"]):
+                candidates[seat] = index
+        seats = {seat: index for seat, index in candidates.items() if list(candidates.values()).count(index) == 1}
+        return CouchSettings(x, y, scale, seats)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None
+
+
+def load_scene(path):
+    """Read the companions and optional couch from the same file snapshot."""
+    try:
+        data = _read_data(path)
+        instances = _read_instances(data)
+        return instances, _read_couch(data, instances)
     except (OSError, ValueError, TypeError, KeyError, AttributeError, json.JSONDecodeError):
-        return [InstanceSettings()]
+        return [InstanceSettings()], None
+
+
+def load_settings(path):
+    return load_scene(path)[0]
+
+
+def load_couch_settings(path, instances):
+    """Read an optional couch without making old or damaged scenes unusable."""
+    try:
+        return _read_couch(_read_data(path), instances)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, json.JSONDecodeError):
+        return None
 
 
 def _replace_settings(path, payload):
@@ -143,9 +203,10 @@ def _preserve_recovery_copy(path, backup):
         raise
 
 
-def save_settings(path, instances):
+def save_settings(path, instances, *, couch=None):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    instances = list(instances)
     # Older v1 readers see the first 20 rows and ignore the overflow extension.
     rows, motion, wardrobe = [], [], []
     for instance in instances:
@@ -162,8 +223,27 @@ def save_settings(path, instances):
     data = {"schema": 1, "instances": rows[:end], "motion": motion[:end], "wardrobe": wardrobe[:end]}
     if len(rows) > end:
         data["overflow"] = {"instances": rows[end:], "motion": motion[end:], "wardrobe": wardrobe[end:]}
+    if couch is not None:
+        if (not isinstance(couch, CouchSettings) or
+                any(type(v) is not int or abs(v) > 1_000_000 for v in (couch.x, couch.y)) or
+                type(couch.scale) not in (int, float) or not .5 <= couch.scale <= 2 or not math.isfinite(couch.scale) or
+                not couch_seats_in_bounds(couch) or
+                not isinstance(couch.seats, dict) or any(seat not in COUCH_SEATS or type(index) is not int or
+                not 0 <= index < len(instances) for seat, index in couch.seats.items()) or
+                len(set(couch.seats.values())) != len(couch.seats)):
+            raise ValueError("invalid couch settings")
+        data["couch"] = {"x": couch.x, "y": couch.y, "scale": couch.scale,
+                         "seats": {seat: {"index": index, "pack": instances[index].pack}
+                                   for seat, index in couch.seats.items()}}
     payload = json.dumps(data, indent=2) + "\n"
-    if len(rows) > end:
+    if couch is not None:
+        # Prior versions can overwrite their own full-scene backup. Keep a
+        # separately named snapshot they do not know about as well.
+        couch_backup = path.with_name(path.name + ".couch-scene-backup")
+        if couch_backup.is_file() and not _matches_backup(path, couch_backup):
+            _preserve_recovery_copy(path, couch_backup)
+        _replace_settings(couch_backup, payload)
+    if len(rows) > end or couch is not None:
         backup = path.with_name(path.name + ".full-scene-backup")
         if backup.is_file() and not _matches_backup(path, backup):
             _preserve_recovery_copy(path, backup)
