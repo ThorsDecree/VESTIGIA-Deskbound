@@ -53,7 +53,7 @@ root or inside one top-level folder.
 
 ### A couch for the crew
 
-Choose **Add couch** from the tray for a simple built-in placeholder couch.
+Choose **Add couch** from the tray for an illustrated built-in couch.
 Drag the couch to move it, and right-click it or use the tray's **Couch** menu
 to change its size or remove it. A nearby companion's right-click or tray menu
 offers **Sit or perch**: two cushions and a spot on the back are available.
@@ -72,8 +72,8 @@ couch's always-on-top layer, and return to their own saved setting on standing.
 ### The frog pond
 
 Choose **Add frog pond** from the tray for a wide, shallow built-in pond. A
-little frog hops off a lily pad, makes ripples, and returns; cattails sway.
-The pond uses simple built-in placeholder art and can coexist with the couch.
+little frog hops off a lily pad, makes ripples, and returns. The illustrated
+pond can coexist with the couch.
 Drag it to move it, or right-click it (or use the tray's **Frog pond** menu)
 to change its scale, pause its animation, or remove it.
 
@@ -82,7 +82,10 @@ seat. These use the same optional `sit` sprite as the couch cushions; packs
 without that artwork still have the labeled standing-art fallback. Occupants
 move with the pond and can stand up or be dragged away as with the couch. The
 little animated frog is separate from the frog seat. The pond, its motion
-preference, and occupied spots are saved between launches.
+preference, and occupied spots are saved between launches. The main scenery is
+still artwork; the little frog and ripple overlays are animated independently.
+The couch itself is still. If a scenery image cannot be loaded, Deskbound uses
+its simple built-in drawing as a fallback.
 
 Each companion's menu also has **Bring to front (same layer)** and **Send to
 back (same layer)**, with the order saved between launches. These controls

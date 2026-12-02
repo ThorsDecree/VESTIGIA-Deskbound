@@ -6,6 +6,8 @@ from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
 
 from ..scene import POND_HEIGHT, POND_WIDTH, pond_frame_at
+from ..resources import scenery_art_path
+from .artwork import load_scenery_pixmap
 from .couch import CouchWindow
 
 
@@ -40,7 +42,8 @@ class PondWindow(CouchWindow):
         self.clock = clock
         self.started_at = clock()
         self.paused_elapsed = 0.0
-        super().__init__(settings)
+        super().__init__(settings, artwork="pond.png")
+        self.frog_art = load_scenery_pixmap(scenery_art_path("little-frog.png"))
         self.frog_sprites = tuple(_frog_sprite(i) for i in range(3))
         self.timer = QTimer(self)
         self.timer.setInterval(100)
@@ -71,7 +74,40 @@ class PondWindow(CouchWindow):
         frame = pond_frame_at(elapsed)
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         painter.scale(self.settings.scale, self.settings.scale)
+
+        if not self.scenery_art.isNull():
+            # Preserve the original file; skip transparent padding at render
+            # time so the wide pond still fits the existing 760x150 viewport.
+            painter.drawPixmap(QRectF(0, 0, POND_WIDTH, POND_HEIGHT), self.scenery_art,
+                               QRectF(0, 171, 2172, 488))
+            if frame.ripple_radius:
+                color = QColor("#d7f8e8")
+                color.setAlphaF(frame.ripple_alpha * .8)
+                painter.setPen(QPen(color, 1.7))
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                radius = frame.ripple_radius
+                painter.drawEllipse(QRectF(460 - radius, 115 - radius * .22, radius * 2, radius * .44))
+                if radius > 15:
+                    painter.drawEllipse(QRectF(460 - radius * .58, 115 - radius * .13,
+                                              radius * 1.16, radius * .26))
+            if frame.frog_visible:
+                x, y = frame.frog_x - 20, frame.frog_y + 18
+                if self.frog_art.isNull():
+                    painter.drawPixmap(QPointF(x - 15, y - 21), self.frog_sprites[frame.frog_frame])
+                else:
+                    painter.save()
+                    painter.translate(x, y)
+                    if frame.frog_frame == 1:
+                        painter.rotate(-12)
+                    elif frame.frog_frame == 2:
+                        painter.rotate(5)
+                    painter.drawPixmap(QRectF(-19, -29, 38, 29), self.frog_art,
+                                       QRectF(476, 279, 609, 467))
+                    painter.restore()
+            painter.end()
+            return
 
         # The shallow shape stays clear of the tall character windows above it.
         shore = QPainterPath()
