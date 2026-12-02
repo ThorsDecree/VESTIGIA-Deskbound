@@ -21,7 +21,9 @@ desktop-activity monitoring.
   pose, accounting for the asset's origin and instance scale.
 - `scene.py` defines the couch and pond anchors, proximity geometry, and pond
   animation timing. `gui/couch.py` and `gui/pond.py` draw and drag independent
-  translucent windows. These built-in props are not an environment-pack loader.
+  translucent windows. The supplied scenery PNGs and separately generated frog
+  are bundled; simple vector drawings remain available as a fallback. These
+  built-in props are not an environment-pack loader.
 - `settings.py` stores individual companion state via an atomic local JSON
   replacement. Corrupt settings fall back to a single default instance.
 - `gui/window.py` is the candidate PySide6 renderer and pointer/window adapter.
@@ -115,7 +117,8 @@ packs are future work.
 
 The shallow pond has two opt-in anchors, reusing character packs' `sit` pose.
 A separate frog sprite loops through a jump, splash, ripples and return to its
-lily pad; pond motion can be paused. The pond settings and saved back-to-front
+lily pad; pond motion can be paused. The base illustration remains still, and
+the animated frog and ripples are composited over it. The pond settings and saved back-to-front
 character order are read in the same snapshot as the couch and companions.
 Invalid seating or ordering extensions are ignored without discarding valid
 companions. One companion cannot occupy both props at once. Normal and

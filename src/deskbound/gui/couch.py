@@ -1,9 +1,11 @@
-"""A small movable placeholder couch for shared desktop scenes."""
+"""A movable couch for shared desktop scenes."""
 from PySide6.QtCore import QPoint, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QWidget
 
 from ..scene import COUCH_HEIGHT, COUCH_WIDTH
+from ..resources import scenery_art_path
+from .artwork import load_scenery_pixmap
 
 
 class CouchWindow(QWidget):
@@ -11,9 +13,10 @@ class CouchWindow(QWidget):
     move_finished = Signal()
     context_requested = Signal(QPoint)
 
-    def __init__(self, settings):
+    def __init__(self, settings, *, artwork="couch.png"):
         super().__init__()
         self.settings = settings
+        self.scenery_art = load_scenery_pixmap(scenery_art_path(artwork))
         self._press_pos = self._press_origin = None
         self._dragging = False
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
@@ -31,7 +34,14 @@ class CouchWindow(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         painter.scale(self.settings.scale, self.settings.scale)
+        if not self.scenery_art.isNull():
+            height = COUCH_WIDTH * self.scenery_art.height() / self.scenery_art.width()
+            target = QRectF(0, (COUCH_HEIGHT - height) / 2, COUCH_WIDTH, height)
+            painter.drawPixmap(target, self.scenery_art, QRectF(self.scenery_art.rect()))
+            painter.end()
+            return
         painter.setPen(QPen(QColor("#d6a65f"), 3))
         painter.setBrush(QColor("#281a22"))
         painter.drawRoundedRect(QRectF(45, 165, 42, 43), 8, 8)

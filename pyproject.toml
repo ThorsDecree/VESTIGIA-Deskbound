@@ -18,4 +18,4 @@ deskbound = "deskbound.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-deskbound = ["data/example/*.json", "data/example/*.md", "data/example/sprites/*.png"]
+deskbound = ["data/example/*.json", "data/example/*.md", "data/example/sprites/*.png", "data/scenery/*.png", "data/scenery/*.md"]

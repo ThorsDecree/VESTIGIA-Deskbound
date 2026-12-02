@@ -58,11 +58,24 @@ A later creator ecosystem might offer downloadable wardrobes, behaviors,
 furniture, environments and whole collections with clear compatibility and
 separate content licenses.
 
-The built-in couch has opt-in sitting and back-perch spots; its placeholder
-art and seated characters move together. The wide, low pond has rock and frog
-seats, a little animated frog, ripples and swaying cattails. A speakerbox for
-Viv is another possible prop. Reusable prop packs and authored habitat art
-remain future work; shared furniture needs suitable poses and anchors.
+The illustrated couch has opt-in sitting and back-perch spots; the artwork and
+seated characters move together. The illustrated pond has rock and frog seats,
+a little animated frog, and ripple overlays. A speakerbox for Viv is another
+possible prop. Reusable prop packs remain future work; shared furniture needs
+suitable poses and anchors.
+
+## A creator's kit
+
+Build on the existing read-only mirror and character ZIP importer with a local,
+visual workshop for dolls and, eventually, scenery props. A useful first slice
+would open an existing pack, validate it, and let a creator position a sprite's
+registration point against a background or furniture seat while previewing
+other poses and wardrobe layers. A later animation timeline could preview frame
+durations and reactions, and an export step could validate and package a ZIP
+without overwriting source artwork. Prop authoring needs its own versioned,
+declarative format for art layers, animations and named seats; the current two
+built-in props are not yet interchangeable prop packs. Keep creators in control
+of authorship, licensing, and publication, and avoid executable pack code.
 
 ## Art track
 
