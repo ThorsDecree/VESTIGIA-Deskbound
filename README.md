@@ -69,6 +69,27 @@ standing artwork. Sitting pauses ambient activity; manually starting another
 activity makes that companion stand. Occupants are temporarily kept in the
 couch's always-on-top layer, and return to their own saved setting on standing.
 
+### The frog pond
+
+Choose **Add frog pond** from the tray for a wide, shallow built-in pond. A
+little frog hops off a lily pad, makes ripples, and returns; cattails sway.
+The pond uses simple built-in placeholder art and can coexist with the couch.
+Drag it to move it, or right-click it (or use the tray's **Frog pond** menu)
+to change its scale, pause its animation, or remove it.
+
+A nearby companion's **Sit by the pond** menu offers a rock and a large frog
+seat. These use the same optional `sit` sprite as the couch cushions; packs
+without that artwork still have the labeled standing-art fallback. Occupants
+move with the pond and can stand up or be dragged away as with the couch. The
+little animated frog is separate from the frog seat. The pond, its motion
+preference, and occupied spots are saved between launches.
+
+Each companion's menu also has **Bring to front (same layer)** and **Send to
+back (same layer)**, with the order saved between launches. These controls
+arrange characters within their effective window band: always-on-top windows
+remain above normal windows, and seating temporarily puts that companion in
+the scenery's always-on-top band.
+
 The app itself runs offline once installed. Settings are stored under
 `%LOCALAPPDATA%\VESTIGIA\Deskbound\settings.json` (other platforms use the
 appropriate configuration directory). Per-instance anchors and settings are
@@ -95,6 +116,12 @@ other backup, but do not write this one. To recover a couch scene after using
 an older build, close every Deskbound version and copy the desired couch backup
 or recovery file over `settings.json`. The couch backup is a snapshot from the
 last save *with* a couch and is not cleared when the couch is removed.
+
+Pond scenes and custom character ordering also create
+`settings.json.habitat-scene-backup`. A couch-era build does not know about this
+backup and can drop the pond and ordering when it saves; close all versions and
+copy the habitat snapshot over `settings.json` to recover them. It retains the
+last saved pond or customized order even after those features are removed.
 
 For a different **unpacked** local pack, run
 `python -m deskbound --pack C:\path\to\pack`. Preview the default or another

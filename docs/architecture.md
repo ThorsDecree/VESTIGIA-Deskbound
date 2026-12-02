@@ -19,9 +19,9 @@ desktop-activity monitoring.
   release returns through a landing reaction before the activity resumes.
 - `geometry.py` maps an invariant registration anchor to the top left of any
   pose, accounting for the asset's origin and instance scale.
-- `scene.py` defines the built-in couch's named anchors and proximity geometry;
-  `gui/couch.py` draws and drags its independent translucent window. This is
-  one built-in prop, not a generic environment-pack loader.
+- `scene.py` defines the couch and pond anchors, proximity geometry, and pond
+  animation timing. `gui/couch.py` and `gui/pond.py` draw and drag independent
+  translucent windows. These built-in props are not an environment-pack loader.
 - `settings.py` stores individual companion state via an atomic local JSON
   replacement. Corrupt settings fall back to a single default instance.
 - `gui/window.py` is the candidate PySide6 renderer and pointer/window adapter.
@@ -109,8 +109,24 @@ activity is paused, and the window temporarily joins the couch's topmost band.
 On standing it resumes its own saved frequency and topmost choice. Click and
 hover reactions can briefly replace the seated image; dragging or starting a
 manual activity detaches the companion. The couch is drawn behind whole
-companion windows, with the perch behind the cushions; split foreground
-occlusion and generic prop packs are future work.
+companion windows, with the perch behind the cushions by default. A user can
+override the character order; split foreground occlusion and generic prop
+packs are future work.
+
+The shallow pond has two opt-in anchors, reusing character packs' `sit` pose.
+A separate frog sprite loops through a jump, splash, ripples and return to its
+lily pad; pond motion can be paused. The pond settings and saved back-to-front
+character order are read in the same snapshot as the couch and companions.
+Invalid seating or ordering extensions are ignored without discarding valid
+companions. One companion cannot occupy both props at once. Normal and
+always-on-top windows remain in their operating-system bands; seating promotes
+its companion to the topmost band until they stand.
+
+When a pond or customized order is present, the writer additionally updates
+`settings.json.habitat-scene-backup`. Couch-era builds can overwrite their own
+backup while dropping these new extensions, but do not write this snapshot.
+If the primary and habitat backup diverge before a later habitat save, the old
+snapshot is first preserved as a unique recovery copy.
 
 ## Coordinates
 

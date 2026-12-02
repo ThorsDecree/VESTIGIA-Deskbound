@@ -13,6 +13,7 @@ from .composition import draw_composition, load_images
 class CompanionWindow(QWidget):
     context_requested = Signal(QPoint)
     drag_started = Signal()
+    drag_finished = Signal()
 
     def __init__(self, pack, settings, on_changed, *, timer=True, clock=time.monotonic, images=None):
         super().__init__()
@@ -149,6 +150,7 @@ class CompanionWindow(QWidget):
 
     def mouseReleaseEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton and self._press_pos is not None:
+            was_dragging = self._dragging
             self.engine.handle("drag_end" if self._dragging else "click")
             self._press_pos = self._press_anchor = None
             self._dragging = False
@@ -156,6 +158,8 @@ class CompanionWindow(QWidget):
                 self._flags_after_drag = False
                 self._apply_flags()
             self.show_pose(self.engine.pose)
+            if was_dragging:
+                self.drag_finished.emit()
             self.on_changed()
             event.accept()
         else:

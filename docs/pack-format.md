@@ -78,12 +78,14 @@ entry may be omitted:
 "seating": {"sit": "couch_sit", "perch": "couch_perch"}
 ```
 
-`sit` is used for either cushion, and `perch` for the back of the couch. Set
+`sit` is used for either cushion and both pond seats (rock and frog); `perch`
+is used for the back of the couch. Set
 each sitting sprite's `origin` to the point that should meet its assigned
 seat anchor, in source pixels. Animated pose frames may have their own origins;
 wardrobe layers need matching frame mappings as usual. The built-in couch
 currently places the whole character above the furniture; there is no separate
-foreground arm or cushion layer. The pack can use an existing sprite or loop
+foreground arm or cushion layer. The pond also renders the entire companion
+window above the scenery. The pack can use an existing sprite or loop
 for a pose, but the app does not invent a seated image.
 
 If a pack omits a pose, the corresponding menu choice says **standing art** and

@@ -11,7 +11,7 @@ promises or prerequisites for enjoying one companion.
 | 1 · Download a brat | Local versioned character packs, PNG poses, click escalation, drag/release, idle, independent instances, persistence, tray, frequency control, preview, tests, portable Windows build. | Prototype and Windows candidate build exist. Pip ships with the app; Liora, Anima, and Bubbles have separate draft packs. Choose an unpacked folder or import a single character ZIP. |
 | 2 · The wardrobe | Layered sprites, independent rig/attachment profiles, variants, slots, saved outfits and rotation. Manual choices win. | First slice: per-companion manual outfit and prop slots with saved choices and pose-matched layers. Independent rigs, separate wardrobe packs, and rotation remain planned. |
 | 3 · Little ambient lives | Reusable behavior packs, resumable sequences, schedules, optional weather and animation. | Planned. |
-| 4 · Desktop habitats | Environment packs, furniture slots, scenes, proximity and coordinated gestures. | First slice: a built-in movable couch with opt-in cushion and back-perch spots, optional character poses and saved occupants. Environment packs and coordinated gestures remain planned. |
+| 4 · Desktop habitats | Environment packs, furniture slots, scenes, proximity and coordinated gestures. | Built-in couch and animated pond with opt-in seating, group movement, optional character poses and saved occupants. Environment packs and coordinated gestures remain planned. |
 | 5 · Creator ecosystem | Visual authoring, validation/import/export, public collections, opt-in event adapters, resident homepage links. | First slices: a read-only pack mirror and bounded character ZIP import. Authoring, export and public collections remain planned. |
 
 ## A practical next sequence
@@ -31,10 +31,10 @@ promises or prerequisites for enjoying one companion.
 3. **Give the dolls more to do.** Frame loops and manually selected resumable
    activities are implemented; Liora can paint her nails. Explore more authored
    activities such as reading, arranging marigolds, or sipping juice.
-4. **Build furniture and shared places.** Try the first couch on Windows and
-   add authored sitting/perching art. Explore reusable prop definitions and
-   scenes such as a bookshelf, nail station or frog pond. Proximity can later
-   trigger coordinated gestures or shared activities.
+4. **Build furniture and shared places.** Try the couch and animated pond on
+   Windows and add authored sitting/perching art. Explore reusable prop
+   definitions and scenes such as a bookshelf, nail station or speakerbox.
+   Proximity can later trigger coordinated gestures or shared activities.
 5. **Open the toybox to creators.** Build on the pose and wardrobe mirror with
    additional validation and authoring tools; package exchange and a catalog can grow as permissions,
    compatibility and artwork licenses become clear.
@@ -58,12 +58,11 @@ A later creator ecosystem might offer downloadable wardrobes, behaviors,
 furniture, environments and whole collections with clear compatibility and
 separate content licenses.
 
-The first built-in couch has opt-in sitting and back-perch spots; its placeholder
-art and seated characters move together. A wide, low frog pond could sit along
-the foreground, with a log, a frog that jumps
-into the water and climbs back, ripples and swaying cattails. A speakerbox for
-Viv is another possible prop. The pond and speakerbox remain ideas to design
-and build; shared furniture needs suitable poses and anchors.
+The built-in couch has opt-in sitting and back-perch spots; its placeholder
+art and seated characters move together. The wide, low pond has rock and frog
+seats, a little animated frog, ripples and swaying cattails. A speakerbox for
+Viv is another possible prop. Reusable prop packs and authored habitat art
+remain future work; shared furniture needs suitable poses and anchors.
 
 ## Art track
 
