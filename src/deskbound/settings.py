@@ -1,5 +1,6 @@
 """Local scene persistence; a damaged settings file falls back safely."""
 from dataclasses import asdict, dataclass, field
+import hashlib
 import json
 import math
 import os
@@ -7,7 +8,7 @@ import re
 from pathlib import Path
 import tempfile
 
-from .scene import COUCH_SEATS, couch_seats_in_bounds
+from .scene import COUCH_SEATS, POND_SEATS, couch_seats_in_bounds, pond_seats_in_bounds
 
 # Covers 64 instances with 1,024-character Unicode paths and 16 wardrobe
 # choices each, including JSON's worst-case escaped Unicode representation.
@@ -37,6 +38,15 @@ class CouchSettings:
     y: int
     scale: float = 1.0
     seats: dict[str, int] = field(default_factory=dict)
+
+
+@dataclass(eq=True)
+class PondSettings:
+    x: int
+    y: int
+    scale: float = 1.0
+    seats: dict[str, int] = field(default_factory=dict)
+    motion: bool = True
 
 
 def settings_path():
@@ -143,14 +153,68 @@ def _read_couch(data, instances):
         return None
 
 
-def load_scene(path):
-    """Read the companions and optional couch from the same file snapshot."""
+def _read_pond(data, instances, couch):
+    raw = data.get("pond")
+    if not isinstance(raw, dict):
+        return None
+    x, y, scale, motion = raw.get("x"), raw.get("y"), raw.get("scale"), raw.get("motion", True)
+    if (any(type(v) is not int or abs(v) > 1_000_000 for v in (x, y)) or
+            type(scale) not in (int, float) or not .5 <= scale <= 2 or not math.isfinite(scale) or
+            type(motion) is not bool):
+        return None
+    pond = PondSettings(x, y, scale, motion=motion)
+    if not pond_seats_in_bounds(pond):
+        return None
+    candidates = {}
+    saved = raw.get("seats", {})
+    if not isinstance(saved, dict):
+        return pond
+    occupied = set(couch.seats.values()) if couch else set()
+    for seat, entry in saved.items():
+        if seat not in POND_SEATS or not isinstance(entry, dict) or set(entry) != {"index", "pack"}:
+            continue
+        index = entry["index"]
+        if (type(index) is int and 0 <= index < len(instances) and index not in occupied and
+                isinstance(entry["pack"], str) and instances[index].pack == entry["pack"]):
+            candidates[seat] = index
+    pond.seats = {seat: index for seat, index in candidates.items()
+                  if list(candidates.values()).count(index) == 1}
+    return pond
+
+
+def _pack_signature(instances):
+    packs = json.dumps([item.pack for item in instances], ensure_ascii=True, separators=(",", ":"))
+    return hashlib.sha256(packs.encode("ascii")).hexdigest()
+
+
+def _read_z_order(data, instances):
+    default = list(range(len(instances)))
+    raw = data.get("stacking")
+    if (not isinstance(raw, dict) or set(raw) != {"order", "packs_sha256"} or
+            raw["packs_sha256"] != _pack_signature(instances)):
+        return default, False
+    order = raw["order"]
+    if not isinstance(order, list) or any(type(index) is not int for index in order):
+        return default, False
+    return (order, True) if sorted(order) == default else (default, False)
+
+
+def load_desktop_scene(path):
+    """Read characters, furniture, and stacking from one saved snapshot."""
     try:
         data = _read_data(path)
         instances = _read_instances(data)
-        return instances, _read_couch(data, instances)
+        couch = _read_couch(data, instances)
+        order, has_custom_order = _read_z_order(data, instances)
+        return instances, couch, _read_pond(data, instances, couch), order, has_custom_order
     except (OSError, ValueError, TypeError, KeyError, AttributeError, json.JSONDecodeError):
-        return [InstanceSettings()], None
+        return [InstanceSettings()], None, None, [0], False
+
+
+def load_scene(path):
+    """Compatibility view of the companions and optional couch."""
+    instances, couch, _, _, _ = load_desktop_scene(path)
+    return instances, couch
 
 
 def load_settings(path):
@@ -168,7 +232,7 @@ def load_couch_settings(path, instances):
 def _replace_settings(path, payload):
     fd, temporary = tempfile.mkstemp(prefix=".deskbound-", suffix=".tmp", dir=path.parent)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as output:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as output:
             output.write(payload)
         os.replace(temporary, path)
     finally:
@@ -203,7 +267,7 @@ def _preserve_recovery_copy(path, backup):
         raise
 
 
-def save_settings(path, instances, *, couch=None):
+def save_settings(path, instances, *, couch=None, pond=None, z_order=None, has_custom_order=False):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     instances = list(instances)
@@ -235,7 +299,38 @@ def save_settings(path, instances, *, couch=None):
         data["couch"] = {"x": couch.x, "y": couch.y, "scale": couch.scale,
                          "seats": {seat: {"index": index, "pack": instances[index].pack}
                                    for seat, index in couch.seats.items()}}
+    if pond is not None:
+        if (not isinstance(pond, PondSettings) or
+                any(type(v) is not int or abs(v) > 1_000_000 for v in (pond.x, pond.y)) or
+                type(pond.scale) not in (int, float) or not .5 <= pond.scale <= 2 or not math.isfinite(pond.scale) or
+                not pond_seats_in_bounds(pond) or type(pond.motion) is not bool or
+                not isinstance(pond.seats, dict) or any(seat not in POND_SEATS or type(index) is not int or
+                not 0 <= index < len(instances) for seat, index in pond.seats.items()) or
+                len(set(pond.seats.values())) != len(pond.seats) or
+                (couch is not None and set(pond.seats.values()) & set(couch.seats.values()))):
+            raise ValueError("invalid pond settings")
+        data["pond"] = {"x": pond.x, "y": pond.y, "scale": pond.scale, "motion": pond.motion,
+                        "seats": {seat: {"index": index, "pack": instances[index].pack}
+                                  for seat, index in pond.seats.items()}}
+    natural_order = list(range(len(instances)))
+    if z_order is None:
+        z_order = natural_order
+    if (type(has_custom_order) is not bool or not isinstance(z_order, list) or
+            any(type(index) is not int for index in z_order) or
+            sorted(z_order) != natural_order):
+        raise ValueError("invalid stacking order")
+    has_custom_order = has_custom_order or z_order != natural_order
+    if has_custom_order:
+        data["stacking"] = {"order": z_order, "packs_sha256": _pack_signature(instances)}
     payload = json.dumps(data, indent=2) + "\n"
+    if len(payload.encode("utf-8")) > MAX_SETTINGS_BYTES:
+        raise ValueError("settings too large to save safely")
+    if pond is not None or has_custom_order:
+        # The couch-era writer cannot overwrite this newer habitat snapshot.
+        habitat_backup = path.with_name(path.name + ".habitat-scene-backup")
+        if habitat_backup.is_file() and not _matches_backup(path, habitat_backup):
+            _preserve_recovery_copy(path, habitat_backup)
+        _replace_settings(habitat_backup, payload)
     if couch is not None:
         # Prior versions can overwrite their own full-scene backup. Keep a
         # separately named snapshot they do not know about as well.
